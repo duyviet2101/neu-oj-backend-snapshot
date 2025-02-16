@@ -1,18 +1,37 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import appConfig from '@/config/app.config';
+import { MongooseModule } from '@nestjs/mongoose';
+import { ProblemsModule } from './modules/problems/problems.module';
+import { Connection } from 'mongoose';
+import databaseConfig from '@/database/config/database.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `.env`,
-      load: [appConfig],
+      load: [appConfig, databaseConfig],
     }),
+    MongooseModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (configService: ConfigService) => ({
+        uri: configService.getOrThrow('database.uri', { infer: true }),
+        connectionFactory: (connection: Connection) => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          connection.plugin(require('mongoose-autopopulate'));
+
+          return connection;
+        },
+        onConnectionCreate: (connection: Connection) => {
+          connection.on('connected', () => {
+            console.log('Connected to MongoDB');
+          });
+        },
+      }),
+    }),
+    ProblemsModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}
