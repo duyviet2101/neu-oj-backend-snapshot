@@ -1,5 +1,12 @@
 import { Environment } from '@/constants/app.constant';
-import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  Max,
+  Min,
+} from 'class-validator';
 import { registerAs } from '@nestjs/config';
 import { AppConfig } from './app-config.type';
 import validateConfig from '@/utils/validate-config';
@@ -14,6 +21,10 @@ class EnvironmentVariablesValidator {
   @Max(65535)
   @IsOptional()
   APP_PORT: number;
+
+  @IsBoolean()
+  @IsOptional()
+  APP_DEBUG: boolean;
 }
 
 export default registerAs<AppConfig>('app', () => {
@@ -29,5 +40,6 @@ export default registerAs<AppConfig>('app', () => {
   return {
     nodeEnv: process.env.NODE_ENV || Environment.DEVELOPMENT,
     port,
+    debug: process.env.APP_DEBUG === 'true',
   };
 });

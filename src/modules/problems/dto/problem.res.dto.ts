@@ -1,5 +1,5 @@
 import { Exclude, Expose } from 'class-transformer';
-import { TagDto } from '@/modules/problems/dto/tag.dto';
+import { Tag } from '@/schemas/tag.schema';
 
 @Exclude()
 export class ProblemResDto {
@@ -22,5 +22,5 @@ export class ProblemResDto {
   note: string;
 
   @Expose()
-  tags: TagDto[];
+  tags: Tag[];
 }

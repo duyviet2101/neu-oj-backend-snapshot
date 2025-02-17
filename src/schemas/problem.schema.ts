@@ -1,6 +1,15 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import slugify from 'slugify';
+import { Tag } from '@/schemas/tag.schema';
+
+export enum LanguageEnum {
+  JAVA = 'java',
+  PYTHON = 'python',
+  C = 'c',
+  CPP = 'cpp',
+  R = 'r',
+}
 
 export type ProblemDocument = HydratedDocument<Problem>;
 
@@ -35,15 +44,25 @@ export class Problem {
   constraints: string;
 
   @Prop({
+    type: {
+      status: { type: Boolean, required: true, default: false },
+      language: { type: String, required: true, enum: LanguageEnum },
+    },
+    isRequired: false,
+  })
+  multipleFiles: { status: boolean; language: LanguageEnum };
+
+  @Prop({
     default: '',
   })
   note: string;
 
   @Prop({
-    type: [{ _id: false, label: String, value: String }],
-    default: [],
+    type: MongooseSchema.Types.ObjectId,
+    ref: Tag.name,
+    autopopulate: true,
   })
-  tags: { label: string; value: string }[];
+  tags: Tag[];
 
   @Prop({
     default: 0,

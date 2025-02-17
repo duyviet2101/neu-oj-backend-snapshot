@@ -24,6 +24,7 @@ jobs:
       - name: create .env file
         run: |
           echo "PORT=${{ secrets.PORT }}" > .env
+          echo "MONGO_URI=${{ secrets.MONGO_URI }}" >> .env
       - name: Build
         run: yarn build
       - run: pm2 restart neu-oj-backend

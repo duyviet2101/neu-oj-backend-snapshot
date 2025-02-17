@@ -1,12 +1,10 @@
 import {
   IsArray,
+  IsMongoId,
   IsNotEmpty,
   IsOptional,
   IsString,
-  ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
-import { TagDto } from '@/modules/problems/dto/tag.dto';
 
 export class CreateProblemReqDto {
   @IsNotEmpty()
@@ -34,7 +32,6 @@ export class CreateProblemReqDto {
 
   @IsOptional()
   @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => TagDto)
-  tags: TagDto[];
+  @IsMongoId({ each: true })
+  tags: string[];
 }
