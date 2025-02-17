@@ -12,7 +12,6 @@ export class ProblemsService {
   ) {}
 
   async findAll() {
-    console.log('ProblemsService.findAll');
     return this.problemModel.find().exec();
   }
 

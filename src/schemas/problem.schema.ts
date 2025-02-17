@@ -2,44 +2,50 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import slugify from 'slugify';
 import { Tag } from '@/schemas/tag.schema';
+import {
+  LanguageEnum,
+  PrivacyEnum,
+  RoleShareEnum,
+  StatusProblemEnum,
+} from '@/constants/entity.enum.constant';
+import { User } from '@/schemas/user.schema';
+import { TestCase } from '@/schemas/test-case.schema';
 
-export enum LanguageEnum {
-  JAVA = 'java',
-  PYTHON = 'python',
-  C = 'c',
-  CPP = 'cpp',
-  R = 'r',
-}
+type SharedWith = {
+  user: User;
+  role: RoleShareEnum;
+};
 
 export type ProblemDocument = HydratedDocument<Problem>;
 
-@Schema()
+@Schema({ timestamps: true })
 export class Problem {
   @Prop({
-    isRequired: true,
+    required: true,
     index: true,
     trim: true,
   })
   name: string;
 
   @Prop({
-    isRequired: true,
+    required: true,
     index: true,
   })
   problemStatement: string;
 
   @Prop({
-    isRequired: true,
+    required: true,
   })
   inputFormat: string;
 
   @Prop({
-    isRequired: true,
+    required: true,
   })
   outputFormat: string;
 
   @Prop({
-    isRequired: true,
+    type: String,
+    required: true,
   })
   constraints: string;
 
@@ -47,8 +53,9 @@ export class Problem {
     type: {
       status: { type: Boolean, required: true, default: false },
       language: { type: String, required: true, enum: LanguageEnum },
+      _id: false,
     },
-    isRequired: false,
+    required: false,
   })
   multipleFiles: { status: boolean; language: LanguageEnum };
 
@@ -58,7 +65,7 @@ export class Problem {
   note: string;
 
   @Prop({
-    type: MongooseSchema.Types.ObjectId,
+    type: [MongooseSchema.Types.ObjectId],
     ref: Tag.name,
     autopopulate: true,
   })
@@ -76,8 +83,51 @@ export class Problem {
 
   @Prop({
     unique: true,
+    required: true,
   })
   slug: string;
+
+  @Prop({
+    type: String,
+    enum: PrivacyEnum,
+    default: PrivacyEnum.PRIVATE,
+    required: true,
+  })
+  privacy: PrivacyEnum;
+
+  @Prop({
+    type: [
+      {
+        user: {
+          type: MongooseSchema.Types.ObjectId,
+          ref: User.name,
+          required: true,
+        },
+        role: { type: String, enum: RoleShareEnum, required: true },
+        _id: false,
+      },
+    ],
+  })
+  sharedWith: SharedWith[];
+
+  @Prop({
+    type: [MongooseSchema.Types.ObjectId],
+    ref: TestCase.name,
+  })
+  testCases: TestCase[];
+
+  @Prop({
+    required: true,
+  })
+  languages: string[];
+
+  @Prop({
+    type: String,
+    enum: StatusProblemEnum,
+    default: StatusProblemEnum.DRAFT,
+    required: true,
+  })
+  status: StatusProblemEnum;
 }
 
 export const ProblemSchema = SchemaFactory.createForClass(Problem);
