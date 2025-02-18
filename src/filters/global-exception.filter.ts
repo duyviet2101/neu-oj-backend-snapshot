@@ -10,9 +10,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AllConfigType } from '@/config/config.type';
-import { ErrorDto } from '@/common/error.dto';
+import { ErrorDto } from '@/common/dto/error.dto';
 import { STATUS_CODES } from 'http';
-import { ErrorDetailDto } from '@/common/error-detail.dto';
+import { ErrorDetailDto } from '@/common/dto/error-detail.dto';
 import { MongooseError } from 'mongoose';
 
 @Catch()

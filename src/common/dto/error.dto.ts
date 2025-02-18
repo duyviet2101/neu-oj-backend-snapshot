@@ -1,4 +1,4 @@
-import { ErrorDetailDto } from '@/common/error-detail.dto';
+import { ErrorDetailDto } from '@/common/dto/error-detail.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ErrorDto {

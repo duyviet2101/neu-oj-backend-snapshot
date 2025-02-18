@@ -39,7 +39,7 @@ export class TestCase {
   weight: number;
 
   @Prop()
-  tags: string;
+  tag: string;
 }
 
 export const TestCaseSchema = SchemaFactory.createForClass(TestCase);

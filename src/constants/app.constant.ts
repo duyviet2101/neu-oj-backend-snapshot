@@ -5,3 +5,11 @@ export enum Environment {
   PRODUCTION = 'production',
   TEST = 'test',
 }
+
+export const DEFAULT_PAGE_LIMIT = 10;
+export const DEFAULT_CURRENT_PAGE = 1;
+
+export enum Order {
+  ASC = 'ASC',
+  DESC = 'DESC',
+}

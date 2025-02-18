@@ -1,15 +1,19 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ProblemsService } from '@/modules/problems/problems.service';
 import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.dto';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
+import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
+import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 
 @Controller('problems')
 export class ProblemsController {
   constructor(private readonly problemsService: ProblemsService) {}
 
   @Get()
-  async findAll() {
-    return this.problemsService.findAll();
+  async findMany(
+    @Query() reqDto: ListProblemReqDto,
+  ): Promise<OffsetPaginatedDto<ProblemResDto>> {
+    return this.problemsService.findMany(reqDto);
   }
 
   @Post()
