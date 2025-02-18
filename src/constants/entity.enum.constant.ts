@@ -6,11 +6,6 @@ export enum LanguageEnum {
   R = 'r',
 }
 
-export enum PrivacyProblemEnum {
-  PUBLIC = 'public',
-  PRIVATE = 'private',
-}
-
 export enum RoleShareProblemEnum {
   VIEW = 'view',
   EDIT = 'edit',
@@ -18,10 +13,12 @@ export enum RoleShareProblemEnum {
 
 export enum StatusProblemEnum {
   DRAFT = 'draft',
-  PUBLISHED = 'published',
+  PUBLIC = 'public',
+  PRIVATE = 'private',
 }
 
-export enum PrivacyContestEnum {
+export enum StatusContestEnum {
+  DRAFT = 'draft',
   PUBLIC = 'public',
   PRIVATE = 'private',
   PUBLIC_WITH_PASSWORD = 'public_with_password',

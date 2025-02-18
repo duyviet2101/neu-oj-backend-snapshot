@@ -2,7 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import { User } from '@/schemas/user.schema';
 import {
-  PrivacyContestEnum,
+  StatusContestEnum,
   RoleShareContestEnum,
 } from '@/constants/entity.enum.constant';
 import { Problem } from '@/schemas/problem.schema';
@@ -73,10 +73,10 @@ export class Contest {
 
   @Prop({
     type: String,
-    enum: PrivacyContestEnum,
-    default: PrivacyContestEnum.PRIVATE,
+    enum: StatusContestEnum,
+    default: StatusContestEnum.DRAFT,
   })
-  privacy: PrivacyContestEnum;
+  status: StatusContestEnum;
 
   @Prop({
     type: [

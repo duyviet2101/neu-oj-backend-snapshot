@@ -4,13 +4,16 @@ import {
   DEFAULT_PAGE_LIMIT,
   Order,
 } from '@/constants/app.constant';
+import { Type } from 'class-transformer';
 
 export class PageOptionsDto {
+  @Type(() => Number)
   @IsNumber()
   @IsOptional()
   @Min(1)
   readonly limit?: number = DEFAULT_PAGE_LIMIT;
 
+  @Type(() => Number)
   @IsNumber()
   @IsOptional()
   @Min(1)

@@ -5,6 +5,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ProblemsModule } from './modules/problems/problems.module';
 import { Connection } from 'mongoose';
 import { TagsModule } from './modules/tags/tags.module';
+import { UsersModule } from './modules/users/users.module';
 import databaseConfig from '@/database/config/database.config';
 
 @Module({
@@ -34,6 +35,7 @@ import databaseConfig from '@/database/config/database.config';
     }),
     ProblemsModule,
     TagsModule,
+    UsersModule,
   ],
 })
 export class AppModule {}

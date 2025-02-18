@@ -6,8 +6,8 @@ import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.d
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
-import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
 import { plainToInstance } from 'class-transformer';
+import { paginate } from '@/utils/offset-pagination';
 
 @Injectable()
 export class ProblemsService {
@@ -18,42 +18,31 @@ export class ProblemsService {
   async findMany(
     reqDto: ListProblemReqDto,
   ): Promise<OffsetPaginatedDto<ProblemResDto>> {
-    const res = await this.problemModel
-      .find()
-      .skip(reqDto.offset)
-      .limit(reqDto.limit);
-
-    const metaDto = new OffsetPaginationDto(res.length, reqDto);
+    const [entities, metaDto] = await paginate<Problem>(
+      this.problemModel,
+      reqDto,
+      {
+        skipCount: false,
+        takeAll: false,
+      },
+    );
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProblemResDto, res, { enableCircularCheck: true }),
+      plainToInstance(ProblemResDto, entities, { enableCircularCheck: true }),
       metaDto,
     );
   }
 
   async create(dto: CreateProblemReqDto): Promise<ProblemResDto> {
-    const {
-      name,
-      problemStatement,
-      inputFormat,
-      outputFormat,
-      constraints,
-      note,
-      tags,
-    } = dto;
-
     const newProblem = new this.problemModel({
-      name,
-      problemStatement,
-      inputFormat,
-      outputFormat,
-      constraints,
-      note,
-      tags,
+      ...dto,
+      createdBy: '67b4c5e09db2bda48e3932fb',
     });
 
     const savedProblem = await newProblem.save();
 
-    return;
+    return plainToInstance(ProblemResDto, savedProblem.toJSON(), {
+      enableCircularCheck: true,
+    });
   }
 }

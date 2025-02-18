@@ -4,12 +4,11 @@ import slugify from 'slugify';
 import { Tag } from '@/schemas/tag.schema';
 import {
   LanguageEnum,
-  PrivacyProblemEnum,
   RoleShareProblemEnum,
   StatusProblemEnum,
 } from '@/constants/entity.enum.constant';
 import { User } from '@/schemas/user.schema';
-// import { TestCase } from '@/schemas/test-case.schema';
+import { TestCase } from '@/schemas/test-case.schema';
 
 type SharedWith = {
   user: User;
@@ -81,40 +80,29 @@ export class Problem {
   })
   'ACCount': number;
 
-  @Prop({
-    unique: true,
-    required: true,
-  })
+  @Prop({})
   slug: string;
 
   @Prop({
-    type: String,
-    enum: PrivacyProblemEnum,
-    default: PrivacyProblemEnum.PRIVATE,
-    required: true,
+    type: [
+      {
+        user: {
+          type: MongooseSchema.Types.ObjectId,
+          ref: User.name,
+          required: true,
+        },
+        role: { type: String, enum: RoleShareProblemEnum, required: true },
+        _id: false,
+      },
+    ],
   })
-  privacy: PrivacyProblemEnum;
+  sharedWith: SharedWith[];
 
-  // @Prop({
-  //   type: [
-  //     {
-  //       user: {
-  //         type: MongooseSchema.Types.ObjectId,
-  //         ref: User.name,
-  //         required: true,
-  //       },
-  //       role: { type: String, enum: RoleShareProblemEnum, required: true },
-  //       _id: false,
-  //     },
-  //   ],
-  // })
-  // sharedWith: SharedWith[];
-
-  // @Prop({
-  //   type: [MongooseSchema.Types.ObjectId],
-  //   ref: TestCase.name,
-  // })
-  // testCases: TestCase[];
+  @Prop({
+    type: [MongooseSchema.Types.ObjectId],
+    ref: TestCase.name,
+  })
+  testCases: TestCase[];
 
   @Prop({
     required: true,
@@ -129,12 +117,13 @@ export class Problem {
   })
   status: StatusProblemEnum;
 
-  // @Prop({
-  //   type: MongooseSchema.Types.ObjectId,
-  //   ref: User.name,
-  //   required: true,
-  // })
-  // createdBy: User;
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: User.name,
+    required: true,
+    autopopulate: true,
+  })
+  createdBy: User;
 }
 
 export const ProblemSchema = SchemaFactory.createForClass(Problem);

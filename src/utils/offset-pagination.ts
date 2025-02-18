@@ -1,0 +1,33 @@
+import { Model } from 'mongoose';
+import { PageOptionsDto } from '@/common/dto/offset-pagination/page-options.dto';
+import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
+
+export async function paginate<T>(
+  model: Model<T>,
+  pageOptionsDto: PageOptionsDto,
+  options?: Partial<{
+    skipCount: boolean;
+    takeAll: boolean;
+    populate?: string;
+  }>,
+): Promise<[T[], OffsetPaginationDto]> {
+  const builder = model.find();
+  if (!options?.takeAll) {
+    builder.skip(pageOptionsDto.offset).limit(pageOptionsDto.limit);
+  }
+  if (options?.populate) {
+    builder.populate(options.populate);
+  }
+
+  const entities: T[] = await builder.exec();
+
+  let count = -1;
+
+  if (!options?.skipCount) {
+    count = await model.countDocuments();
+  }
+
+  const metaDto = new OffsetPaginationDto(count, pageOptionsDto);
+
+  return [entities, metaDto];
+}

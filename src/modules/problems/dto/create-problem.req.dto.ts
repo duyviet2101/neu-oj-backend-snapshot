@@ -1,37 +1,64 @@
 import {
   IsArray,
+  IsBoolean,
+  IsDefined,
+  IsEnum,
   IsMongoId,
   IsNotEmpty,
   IsOptional,
   IsString,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+import { StatusProblemEnum } from '@/constants/entity.enum.constant';
+
+class MultipleFiles {
+  @IsBoolean()
+  @IsDefined()
+  status: boolean;
+
+  @IsString()
+  @IsDefined()
+  language: string;
+}
 
 export class CreateProblemReqDto {
   @IsNotEmpty()
   @IsString()
-  name: string;
+  readonly name: string;
 
   @IsNotEmpty()
   @IsString()
-  problemStatement: string;
+  readonly problemStatement: string;
 
   @IsNotEmpty()
   @IsString()
-  inputFormat: string;
+  readonly inputFormat: string;
 
   @IsNotEmpty()
   @IsString()
-  outputFormat: string;
+  readonly outputFormat: string;
 
   @IsNotEmpty()
   @IsString()
-  constraints: string;
+  readonly constraints: string;
 
   @IsOptional()
-  note: string;
+  @ValidateNested()
+  @Type(() => MultipleFiles)
+  readonly multipleFiles: { status: boolean; language: string };
+
+  @IsOptional()
+  @IsString()
+  readonly note: string;
 
   @IsOptional()
   @IsArray()
   @IsMongoId({ each: true })
-  tags: string[];
+  readonly tags: string[];
+
+  @IsOptional()
+  @IsString()
+  @IsEnum(StatusProblemEnum)
+  readonly status: string;
 }
