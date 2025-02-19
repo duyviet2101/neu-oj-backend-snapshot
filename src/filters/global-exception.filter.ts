@@ -14,6 +14,8 @@ import { ErrorDto } from '@/common/dto/error.dto';
 import { STATUS_CODES } from 'http';
 import { ErrorDetailDto } from '@/common/dto/error-detail.dto';
 import { MongooseError } from 'mongoose';
+import { ValidationException } from '@/exceptions/validation.exception';
+import { ErrorCode } from '@/constants/error-code.constant';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -32,6 +34,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof UnprocessableEntityException) {
       error = this.handleUnprocessableEntityException(exception);
+    } else if (exception instanceof ValidationException) {
+      error = this.handleValidationException(exception);
     } else if (exception instanceof HttpException) {
       error = this.handleHttpException(exception);
     } else if (exception instanceof MongooseError) {
@@ -72,6 +76,33 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     };
 
     this.logger.debug(errorRes);
+
+    return errorRes;
+  }
+
+  /**
+   * Handles validation errors
+   * @param exception ValidationException
+   * @returns ErrorDto
+   */
+  private handleValidationException(exception: ValidationException): ErrorDto {
+    const r = exception.getResponse() as {
+      errorCode: ErrorCode;
+      message: string;
+    };
+    const statusCode = exception.getStatus();
+
+    const errorRes = {
+      timestamp: new Date().toISOString(),
+      statusCode,
+      error: STATUS_CODES[statusCode],
+      errorCode:
+        Object.keys(ErrorCode)[Object.values(ErrorCode).indexOf(r.errorCode)],
+      message:
+        r.message || r.errorCode || 'An unexpected validation error occurred',
+    };
+
+    this.logger.debug(exception);
 
     return errorRes;
   }

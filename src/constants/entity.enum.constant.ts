@@ -50,3 +50,8 @@ export enum ReasonTestCaseSubmissionEnum {
   InternalError = 13,
   ExecFormatError = 14,
 }
+
+export enum AccountStatusEnum {
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+}

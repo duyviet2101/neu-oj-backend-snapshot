@@ -6,14 +6,16 @@ import { ProblemsModule } from './modules/problems/problems.module';
 import { Connection } from 'mongoose';
 import { TagsModule } from './modules/tags/tags.module';
 import { UsersModule } from './modules/users/users.module';
+import { AuthModule } from './modules/auth/auth.module';
 import databaseConfig from '@/database/config/database.config';
+import AuthConfig from '@/modules/auth/config/auth.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `.env`,
-      load: [appConfig, databaseConfig],
+      load: [appConfig, databaseConfig, AuthConfig],
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
@@ -36,6 +38,7 @@ import databaseConfig from '@/database/config/database.config';
     ProblemsModule,
     TagsModule,
     UsersModule,
+    AuthModule,
   ],
 })
 export class AppModule {}

@@ -4,6 +4,6 @@ import { Tag, TagSchema } from '@/schemas/tag.schema';
 
 @Module({
   imports: [MongooseModule.forFeature([{ name: Tag.name, schema: TagSchema }])],
-  exports: [MongooseModule.forFeature([{ name: Tag.name, schema: TagSchema }])],
+  exports: [MongooseModule],
 })
 export class TagsModule {}

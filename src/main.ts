@@ -1,9 +1,9 @@
-import { NestFactory } from '@nestjs/core';
+import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { type AllConfigType } from '@/config/config.type';
 import helmet from 'helmet';
-import * as compression from 'compression';
+import compression from 'compression';
 import { GlobalExceptionFilter } from '@/filters/global-exception.filter';
 import {
   HttpStatus,
@@ -11,6 +11,8 @@ import {
   ValidationError,
   ValidationPipe,
 } from '@nestjs/common';
+import { AuthGuard } from '@/guards/auth.guard';
+import { AuthService } from '@/modules/auth/auth.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -20,6 +22,9 @@ async function bootstrap() {
   app.use(compression());
 
   const configService = app.get(ConfigService<AllConfigType>);
+  const reflector = app.get(Reflector);
+
+  app.useGlobalGuards(new AuthGuard(reflector, app.get(AuthService)));
 
   app.useGlobalFilters(new GlobalExceptionFilter(configService));
 

@@ -1,5 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import { hashPassword } from '@/utils/password.util';
+import { AccountStatusEnum } from '@/constants/entity.enum.constant';
 
 export type UserDocument = HydratedDocument<User>;
 
@@ -26,6 +28,20 @@ export class User {
 
   @Prop()
   avatar: string;
+
+  @Prop({
+    type: String,
+    enum: AccountStatusEnum,
+    default: AccountStatusEnum.ACTIVE,
+  })
+  status: AccountStatusEnum;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+UserSchema.pre<UserDocument>('save', async function (next) {
+  if (this.isModified('password')) {
+    this.password = await hashPassword(this.password);
+  }
+  next();
+});
