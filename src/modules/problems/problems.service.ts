@@ -35,10 +35,13 @@ export class ProblemsService {
     );
   }
 
-  async create(dto: CreateProblemReqDto): Promise<ProblemResDto> {
+  async create(
+    dto: CreateProblemReqDto,
+    creatorId: string,
+  ): Promise<ProblemResDto> {
     const newProblem = new this.problemModel({
       ...dto,
-      createdBy: '67b4c5e09db2bda48e3932fb',
+      createdBy: creatorId,
     });
 
     const savedProblem = await newProblem.save();

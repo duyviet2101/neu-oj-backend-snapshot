@@ -33,30 +33,30 @@ export class Problem {
   problemStatement: string;
 
   @Prop({
-    required: true,
+    required: false,
   })
   inputFormat: string;
 
   @Prop({
-    required: true,
+    required: false,
   })
   outputFormat: string;
 
   @Prop({
     type: String,
-    required: true,
+    required: false,
   })
   constraints: string;
 
   @Prop({
     type: {
       status: { type: Boolean, required: true, default: false },
-      language: { type: String, required: true, enum: LanguageEnum },
+      languages: [{ type: String, required: true }],
       _id: false,
     },
     required: false,
   })
-  multipleFiles: { status: boolean; language: LanguageEnum };
+  multipleFiles: { status: boolean; languages: LanguageEnum[] };
 
   @Prop({
     default: '',

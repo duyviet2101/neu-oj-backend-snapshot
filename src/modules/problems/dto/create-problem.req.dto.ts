@@ -17,9 +17,10 @@ class MultipleFiles {
   @IsDefined()
   status: boolean;
 
-  @IsString()
+  @IsArray()
   @IsDefined()
-  language: string;
+  @IsString({ each: true })
+  languages: string[];
 }
 
 export class CreateProblemReqDto {
@@ -31,22 +32,22 @@ export class CreateProblemReqDto {
   @IsString()
   readonly problemStatement: string;
 
-  @IsNotEmpty()
   @IsString()
+  @IsOptional()
   readonly inputFormat: string;
 
-  @IsNotEmpty()
   @IsString()
+  @IsOptional()
   readonly outputFormat: string;
 
-  @IsNotEmpty()
   @IsString()
+  @IsOptional()
   readonly constraints: string;
 
   @IsOptional()
   @ValidateNested()
   @Type(() => MultipleFiles)
-  readonly multipleFiles: { status: boolean; language: string };
+  readonly multipleFiles: { status: boolean; languages: string[] };
 
   @IsOptional()
   @IsString()

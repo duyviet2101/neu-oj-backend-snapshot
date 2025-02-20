@@ -15,6 +15,7 @@ export class Tag {
 
   @Prop({
     required: true,
+    default: '',
   })
   slug: string;
 }
