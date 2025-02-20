@@ -39,11 +39,13 @@ export class AuthService {
 
   async login(dto: LoginReqDto): Promise<LoginResDto> {
     const { email, password } = dto;
-    const user = await this.userModel
-      .findOne({
-        email,
-      })
-      .lean();
+    const user = await this.userModel.findOne({
+      email,
+    });
+
+    if (!user) {
+      throw new ValidationException(ErrorCode.E002);
+    }
 
     const isPasswordValid =
       user && (await verifyPassword(password, user.password));
@@ -60,8 +62,7 @@ export class AuthService {
       LoginResDto,
       {
         user: {
-          ...user,
-          _id: user._id.toString(),
+          ...user.toJSON({ flattenObjectIds: true }),
         },
         ...token,
       },
@@ -96,8 +97,7 @@ export class AuthService {
       RegisterResDto,
       {
         user: {
-          ...user,
-          _id: user._id.toString(),
+          ...user.toJSON({ flattenObjectIds: true }),
         },
         ...token,
       },
@@ -122,8 +122,7 @@ export class AuthService {
       LoginResDto,
       {
         user: {
-          ...user,
-          _id: user._id.toString(),
+          ...user.toJSON({ flattenObjectIds: true }),
         },
         ...token,
       },
