@@ -1,17 +1,18 @@
-import { Model } from 'mongoose';
+import { FilterQuery, Model } from 'mongoose';
 import { PageOptionsDto } from '@/common/dto/offset-pagination/page-options.dto';
 import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
 
 export async function paginate<T>(
   model: Model<T>,
   pageOptionsDto: PageOptionsDto,
+  filter: FilterQuery<T> = {},
   options?: Partial<{
     skipCount: boolean;
     takeAll: boolean;
     populate?: string;
   }>,
 ): Promise<[T[], OffsetPaginationDto]> {
-  const builder = model.find();
+  const builder = model.find(filter);
   if (!options?.takeAll) {
     builder.skip(pageOptionsDto.offset).limit(pageOptionsDto.limit);
   }

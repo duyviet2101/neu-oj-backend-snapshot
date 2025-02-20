@@ -43,7 +43,7 @@ export class AuthService {
       .findOne({
         email,
       })
-      .select('_id email password');
+      .lean();
 
     const isPasswordValid =
       user && (await verifyPassword(password, user.password));
@@ -56,10 +56,17 @@ export class AuthService {
       id: user._id.toString(),
     });
 
-    return plainToInstance(LoginResDto, {
-      userId: user._id,
-      ...token,
-    });
+    return plainToInstance(
+      LoginResDto,
+      {
+        user: {
+          ...user,
+          _id: user._id.toString(),
+        },
+        ...token,
+      },
+      { excludeExtraneousValues: true },
+    );
   }
 
   async register(dto: RegisterReqDto): Promise<RegisterResDto> {
@@ -85,13 +92,20 @@ export class AuthService {
       id: user._id.toString(),
     });
 
-    return plainToInstance(RegisterResDto, {
-      userId: user._id,
-      ...token,
-    });
+    return plainToInstance(
+      RegisterResDto,
+      {
+        user: {
+          ...user,
+          _id: user._id.toString(),
+        },
+        ...token,
+      },
+      { excludeExtraneousValues: true },
+    );
   }
 
-  async refreshToken(dto: RefreshReqDto): Promise<RegisterResDto> {
+  async refreshToken(dto: RefreshReqDto): Promise<LoginResDto> {
     const { id } = this.verifyRefreshToken(dto.refreshToken);
 
     const user = await this.userModel.findById(id).select('_id');
@@ -104,10 +118,17 @@ export class AuthService {
       id: user._id.toString(),
     });
 
-    return plainToInstance(RegisterResDto, {
-      userId: user._id,
-      ...token,
-    });
+    return plainToInstance(
+      LoginResDto,
+      {
+        user: {
+          ...user,
+          _id: user._id.toString(),
+        },
+        ...token,
+      },
+      { excludeExtraneousValues: true },
+    );
   }
 
   verifyAccessToken(token: string): JwtPayloadType {

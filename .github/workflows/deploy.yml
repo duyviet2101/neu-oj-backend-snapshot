@@ -23,6 +23,7 @@ jobs:
       - run: yarn install --frozen-lockfile
       - name: create .env file
         run: |
+          echo "APP_CORS_ORIGIN=${{ secrets.APP_CORS_ORIGIN }}" > .env
           echo "PORT=${{ secrets.PORT }}" > .env
           echo "MONGO_URI=${{ secrets.MONGO_URI }}" >> .env
           echo "AUTH_JWT_SECRET=${{ secrets.AUTH_JWT_SECRET }}" >> .env

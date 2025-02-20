@@ -4,11 +4,13 @@ import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.d
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
+import { Public } from '@/decorators/public.decorator';
 
 @Controller('problems')
 export class ProblemsController {
   constructor(private readonly problemsService: ProblemsService) {}
 
+  @Public()
   @Get()
   async findMany(
     @Query() reqDto: ListProblemReqDto,

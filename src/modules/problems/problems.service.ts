@@ -8,6 +8,7 @@ import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { plainToInstance } from 'class-transformer';
 import { paginate } from '@/utils/offset-pagination';
+import { StatusProblemEnum } from '@/constants/entity.enum.constant';
 
 @Injectable()
 export class ProblemsService {
@@ -21,6 +22,7 @@ export class ProblemsService {
     const [entities, metaDto] = await paginate<Problem>(
       this.problemModel,
       reqDto,
+      { status: StatusProblemEnum.PUBLIC },
       {
         skipCount: false,
         takeAll: false,

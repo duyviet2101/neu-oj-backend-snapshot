@@ -4,12 +4,15 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
+  IsString,
+  Matches,
   Max,
   Min,
 } from 'class-validator';
 import { registerAs } from '@nestjs/config';
 import { AppConfig } from './app-config.type';
 import validateConfig from '@/utils/validate-config';
+import process from 'node:process';
 
 class EnvironmentVariablesValidator {
   @IsEnum(Environment)
@@ -25,6 +28,13 @@ class EnvironmentVariablesValidator {
   @IsBoolean()
   @IsOptional()
   APP_DEBUG: boolean;
+
+  @IsString()
+  @Matches(
+    /^(true|false|\*|([\w]+:\/\/)?([\w.-]+)(:[0-9]+)?)?(,([\w]+:\/\/)?([\w.-]+)(:[0-9]+)?)*$/,
+  )
+  @IsOptional()
+  APP_CORS_ORIGIN: string;
 }
 
 export default registerAs<AppConfig>('app', () => {
@@ -41,5 +51,15 @@ export default registerAs<AppConfig>('app', () => {
     nodeEnv: process.env.NODE_ENV || Environment.DEVELOPMENT,
     port,
     debug: process.env.APP_DEBUG === 'true',
+    corsOrigin: getCorsOrigin(),
   };
 });
+
+function getCorsOrigin() {
+  const corsOrigin = process.env.APP_CORS_ORIGIN;
+  if (corsOrigin === 'true') return true;
+  if (corsOrigin === '*') return '*';
+  if (!corsOrigin || corsOrigin === 'false') return false;
+
+  return corsOrigin.split(',').map((origin) => origin.trim());
+}
