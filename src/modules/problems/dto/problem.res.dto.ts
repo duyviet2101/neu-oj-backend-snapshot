@@ -9,6 +9,9 @@ import {
 @Exclude()
 export class ProblemResDto {
   @Expose()
+  _id: string;
+
+  @Expose()
   name: string;
 
   @Expose()
@@ -52,4 +55,13 @@ export class ProblemResDto {
 
   @Expose()
   createdBy: UserDocument;
+
+  @Expose()
+  createdAt: Date;
+
+  @Expose()
+  updatedBy: UserDocument;
+
+  @Expose()
+  updatedAt: Date;
 }

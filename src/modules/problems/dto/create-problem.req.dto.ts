@@ -1,24 +1,28 @@
 import {
   IsArray,
   IsBoolean,
-  IsDefined,
   IsEnum,
   IsMongoId,
   IsNotEmpty,
   IsOptional,
   IsString,
   ValidateNested,
+  ValidateIf,
+  ArrayNotEmpty,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { StatusProblemEnum } from '@/constants/entity.enum.constant';
 
 class MultipleFiles {
   @IsBoolean()
-  @IsDefined()
+  @IsOptional()
   status: boolean;
 
+  @ValidateIf((o) => o.status === true)
   @IsArray()
-  @IsDefined()
+  @ArrayNotEmpty({
+    message: 'languages must have at least one element when status is true.',
+  })
   @IsString({ each: true })
   languages: string[];
 }
@@ -47,7 +51,7 @@ export class CreateProblemReqDto {
   @IsOptional()
   @ValidateNested()
   @Type(() => MultipleFiles)
-  readonly multipleFiles: { status: boolean; languages: string[] };
+  readonly multipleFiles: MultipleFiles;
 
   @IsOptional()
   @IsString()

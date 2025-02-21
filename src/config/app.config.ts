@@ -1,4 +1,4 @@
-import { Environment } from '@/constants/app.constant';
+import { Environment, LogService } from '@/constants/app.constant';
 import {
   IsBoolean,
   IsEnum,
@@ -30,6 +30,15 @@ class EnvironmentVariablesValidator {
   APP_DEBUG: boolean;
 
   @IsString()
+  @IsOptional()
+  APP_LOG_LEVEL: string;
+
+  @IsString()
+  @IsEnum(LogService)
+  @IsOptional()
+  APP_LOG_SERVICE: string;
+
+  @IsString()
   @Matches(
     /^(true|false|\*|([\w]+:\/\/)?([\w.-]+)(:[0-9]+)?)?(,([\w]+:\/\/)?([\w.-]+)(:[0-9]+)?)*$/,
   )
@@ -52,6 +61,8 @@ export default registerAs<AppConfig>('app', () => {
     port,
     debug: process.env.APP_DEBUG === 'true',
     corsOrigin: getCorsOrigin(),
+    logLevel: process.env.APP_LOG_LEVEL || 'warn',
+    logService: process.env.APP_LOG_SERVICE || LogService.CONSOLE,
   };
 });
 

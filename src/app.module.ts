@@ -9,6 +9,8 @@ import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import databaseConfig from '@/database/config/database.config';
 import AuthConfig from '@/modules/auth/config/auth.config';
+import { LoggerModule } from 'nestjs-pino';
+import loggerFactory from '@/utils/logger-factory';
 
 @Module({
   imports: [
@@ -39,6 +41,11 @@ import AuthConfig from '@/modules/auth/config/auth.config';
     TagsModule,
     UsersModule,
     AuthModule,
+    LoggerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: loggerFactory,
+    }),
   ],
 })
 export class AppModule {}

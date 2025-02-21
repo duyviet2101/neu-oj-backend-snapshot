@@ -80,8 +80,20 @@ export class Problem {
   })
   'ACCount': number;
 
-  @Prop({})
+  @Prop({
+    index: true,
+    required: true,
+    default: true,
+  })
   slug: string;
+
+  @Prop({
+    type: String,
+    enum: StatusProblemEnum,
+    default: StatusProblemEnum.DRAFT,
+    required: true,
+  })
+  status: StatusProblemEnum;
 
   @Prop({
     type: [
@@ -110,20 +122,19 @@ export class Problem {
   languages: string[];
 
   @Prop({
-    type: String,
-    enum: StatusProblemEnum,
-    default: StatusProblemEnum.DRAFT,
-    required: true,
-  })
-  status: StatusProblemEnum;
-
-  @Prop({
     type: MongooseSchema.Types.ObjectId,
     ref: User.name,
     required: true,
     autopopulate: true,
   })
   createdBy: User;
+
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: User.name,
+    autopopulate: true,
+  })
+  updatedBy: User;
 }
 
 export const ProblemSchema = SchemaFactory.createForClass(Problem);
