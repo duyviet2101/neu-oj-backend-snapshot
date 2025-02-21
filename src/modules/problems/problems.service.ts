@@ -149,4 +149,17 @@ export class ProblemsService {
       },
     );
   }
+
+  async delete(id: string, userId: string) {
+    const problem = await this.problemModel.findOne({
+      _id: id,
+      createdBy: userId,
+    });
+
+    if (!problem) {
+      throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
+    }
+
+    await this.problemModel.deleteOne({ _id: id });
+  }
 }

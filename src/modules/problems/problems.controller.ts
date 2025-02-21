@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -54,5 +55,14 @@ export class ProblemsController {
   ): Promise<ProblemResDto> {
     const userId = userToken.id;
     return this.problemsService.update(id, dto, userId);
+  }
+
+  @Delete(':id')
+  async delete(
+    @Param('id') id: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<void> {
+    const userId = userToken.id;
+    return this.problemsService.delete(id, userId);
   }
 }
