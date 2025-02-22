@@ -9,6 +9,7 @@ import { ListContestReqDto } from '@/modules/contests/dto/list-contest.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import {
   RoleShareContestEnum,
+  RoleShareProblemEnum,
   StatusContestEnum,
 } from '@/constants/entity.enum.constant';
 import { paginate } from '@/utils/offset-pagination';
@@ -16,11 +17,16 @@ import { ValidationException } from '@/exceptions/validation.exception';
 import { ErrorCode } from '@/constants/error-code.constant';
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { UpdateContestReqDto } from '@/modules/contests/dto/update-contest.req.dto';
+import { ProblemsService } from '@/modules/problems/problems.service';
+import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
+import { TestCase } from '@/schemas/test-case.schema';
 
 @Injectable()
 export class ContestsService {
   constructor(
     @InjectModel(Contest.name) private readonly contestModel: Model<Contest>,
+    @InjectModel(TestCase.name) private readonly testCaseModel: Model<TestCase>,
+    private readonly problemsService: ProblemsService,
   ) {}
 
   async checkAuthorizedUser(
@@ -131,9 +137,36 @@ export class ContestsService {
       userId,
       RoleShareContestEnum.VIEW,
     );
+
+    const problems: object[] = [];
+
+    for (let i = 0; i < contest.problems.length; i++) {
+      const problem: any = contest.problems[i].problem.toJSON({
+        flattenObjectIds: true,
+      });
+      problem.samples = await this.testCaseModel
+        .find(
+          {
+            problem: problem._id,
+            isSample: true,
+          },
+          {},
+          { autopopulate: false },
+        )
+        .select('-problem -createdBy -updatedBy -createdAt -updatedAt -__v');
+
+      problems.push({
+        problem,
+        maxScore: contest.problems[i].maxScore,
+      });
+    }
+
     return plainToInstance(
       ContestResDto,
-      contest.toJSON({ flattenObjectIds: true }),
+      {
+        ...contest.toJSON({ flattenObjectIds: true }),
+        problems,
+      },
       { enableCircularCheck: true },
     );
   }
@@ -167,5 +200,100 @@ export class ContestsService {
     await this.checkAuthorizedUser(id, userId, 'OWNER');
 
     await this.contestModel.findByIdAndDelete(id);
+  }
+
+  async addProblemToContest(
+    contestSlug: string,
+    dto: AddProblemContestReqDto,
+    userId: string,
+  ): Promise<ContestResDto> {
+    const contestId = convertSlugToId(contestSlug);
+
+    const contest = await this.checkAuthorizedUser(
+      contestId,
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    if (
+      contest.problems.some(
+        (item) => item.problem._id.toString() === dto.problemId,
+      )
+    ) {
+      throw new ValidationException(ErrorCode.PROBLEM_ALREADY_ADDED);
+    }
+
+    await this.problemsService.checkAuthorizedUser(
+      dto.problemId,
+      userId,
+      RoleShareProblemEnum.VIEW,
+    );
+
+    const res = await this.contestModel.findOneAndUpdate(
+      {
+        _id: contestId,
+      },
+      {
+        $push: {
+          problems: {
+            problem: dto.problemId,
+            maxScore: dto.maxScore,
+          },
+        },
+      },
+      {
+        new: true,
+      },
+    );
+
+    return plainToInstance(
+      ContestResDto,
+      res.toJSON({ flattenObjectIds: true }),
+      { enableCircularCheck: true },
+    );
+  }
+
+  async removeProblemFromContest(
+    contestSlug: string,
+    problemId: string,
+    userId: string,
+  ): Promise<ContestResDto> {
+    const contestId = convertSlugToId(contestSlug);
+
+    const contest = await this.checkAuthorizedUser(
+      contestId,
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    if (
+      !contest.problems.some(
+        (item) => item.problem._id.toString() === problemId,
+      )
+    ) {
+      throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
+    }
+
+    const res = await this.contestModel.findOneAndUpdate(
+      {
+        _id: contestId,
+      },
+      {
+        $pull: {
+          problems: {
+            problem: problemId,
+          },
+        },
+      },
+      {
+        new: true,
+      },
+    );
+
+    return plainToInstance(
+      ContestResDto,
+      res.toJSON({ flattenObjectIds: true }),
+      { enableCircularCheck: true },
+    );
   }
 }

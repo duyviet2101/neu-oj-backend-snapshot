@@ -39,9 +39,11 @@ export class AuthService {
 
   async login(dto: LoginReqDto): Promise<LoginResDto> {
     const { email, password } = dto;
-    const user = await this.userModel.findOne({
-      email,
-    });
+    const user = await this.userModel
+      .findOne({
+        email,
+      })
+      .select('+password');
 
     if (!user) {
       throw new ValidationException(ErrorCode.E002);

@@ -1,5 +1,6 @@
 import { Exclude, Expose, Type } from 'class-transformer';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
+import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 
 export class SignUp {
   @Expose()
@@ -8,6 +9,15 @@ export class SignUp {
 
   @Expose()
   signUpTime: Date;
+}
+
+export class Problems {
+  @Expose()
+  @Type(() => ProblemResDto)
+  problem: ProblemResDto;
+
+  @Expose()
+  maxScore: number;
 }
 
 @Exclude()
@@ -47,4 +57,8 @@ export class ContestResDto {
   @Expose()
   @Type(() => SignUp)
   signUps: SignUp[];
+
+  @Expose()
+  @Type(() => Problems)
+  problems: Problems;
 }

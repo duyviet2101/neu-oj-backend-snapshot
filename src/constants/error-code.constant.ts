@@ -11,6 +11,7 @@ export enum ErrorCode {
   TEST_CASE_NOT_FOUND = 'test_case_not_found',
 
   CONTEST_NOT_FOUND = 'contest_not_found',
+  PROBLEM_ALREADY_ADDED = 'problem_already_added',
 
   // Error
   E001 = 'user_error_username_or_email_exists',

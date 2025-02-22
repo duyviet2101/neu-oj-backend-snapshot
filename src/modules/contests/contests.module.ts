@@ -3,6 +3,8 @@ import { ContestsController } from './contests.controller';
 import { ContestsService } from './contests.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Contest, ContestSchema } from '@/schemas/contest.schema';
+import { ProblemsModule } from '@/modules/problems/problems.module';
+import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
 
 @Module({
   imports: [
@@ -12,6 +14,8 @@ import { Contest, ContestSchema } from '@/schemas/contest.schema';
         schema: ContestSchema,
       },
     ]),
+    ProblemsModule,
+    TestCasesModule,
   ],
   controllers: [ContestsController],
   providers: [ContestsService],

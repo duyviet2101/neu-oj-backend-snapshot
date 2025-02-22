@@ -10,6 +10,6 @@ import { TestCase, TestCaseSchema } from '@/schemas/test-case.schema';
     ]),
   ],
   providers: [TestCasesService],
-  exports: [TestCasesService],
+  exports: [TestCasesService, MongooseModule],
 })
 export class TestCasesModule {}

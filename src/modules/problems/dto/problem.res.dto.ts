@@ -6,6 +6,7 @@ import {
 } from '@/constants/entity.enum.constant';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { IsEnum } from 'class-validator';
+import { TestCaseResDto } from '@/modules/test-cases/dto/test-case.res.dto';
 
 export class SharedWithDto {
   @Type(() => UserResDto)
@@ -68,12 +69,16 @@ export class ProblemResDto {
   createdBy: UserResDto;
 
   @Expose()
-  createdAt: Date;
+  createdAt?: Date;
 
   @Expose()
   @Type(() => UserResDto)
   updatedBy: UserResDto;
 
   @Expose()
-  updatedAt: Date;
+  updatedAt?: Date;
+
+  @Expose()
+  @Type(() => TestCaseResDto)
+  samples?: TestCaseResDto[];
 }

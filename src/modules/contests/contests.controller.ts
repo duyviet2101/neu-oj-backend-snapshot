@@ -16,6 +16,7 @@ import { ContestResDto } from '@/modules/contests/dto/contest.res.dto';
 import { ListContestReqDto } from '@/modules/contests/dto/list-contest.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { UpdateContestReqDto } from '@/modules/contests/dto/update-contest.req.dto';
+import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
 
 @Controller('contests')
 export class ContestsController {
@@ -60,5 +61,27 @@ export class ContestsController {
     @CurrentUser() userToken: JwtPayloadType,
   ): Promise<void> {
     return this.contestsService.delete(slug, userToken.id);
+  }
+
+  @Post(':slug/problems')
+  async addProblem(
+    @Param('slug') slug: string,
+    @Body() dto: AddProblemContestReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.contestsService.addProblemToContest(slug, dto, userToken.id);
+  }
+
+  @Delete(':slug/problems/:problemId')
+  async removeProblem(
+    @Param('slug') slug: string,
+    @Param('problemId') problemId: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.contestsService.removeProblemFromContest(
+      slug,
+      problemId,
+      userToken.id,
+    );
   }
 }

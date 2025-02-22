@@ -18,5 +18,6 @@ import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
   ],
   controllers: [ProblemsController],
   providers: [ProblemsService],
+  exports: [ProblemsService],
 })
 export class ProblemsModule {}

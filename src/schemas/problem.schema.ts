@@ -140,7 +140,10 @@ export class Problem {
 
 export const ProblemSchema = SchemaFactory.createForClass(Problem);
 
-ProblemSchema.index({ name: 'text', problemStatement: 'text' });
+ProblemSchema.index(
+  { name: 'text', problemStatement: 'text' },
+  { weights: { name: 10, problemStatement: 5 } },
+);
 
 ProblemSchema.pre<ProblemDocument>('save', function (next) {
   if (this.isModified('name')) {

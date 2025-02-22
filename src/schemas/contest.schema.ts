@@ -5,7 +5,7 @@ import {
   StatusContestEnum,
   RoleShareContestEnum,
 } from '@/constants/entity.enum.constant';
-import { Problem } from '@/schemas/problem.schema';
+import { Problem, ProblemDocument } from '@/schemas/problem.schema';
 import slugify from 'slugify';
 
 type SharedWith = {
@@ -14,7 +14,7 @@ type SharedWith = {
 };
 
 type ProblemField = {
-  problem: Problem;
+  problem: ProblemDocument;
   maxScore: number;
 };
 
@@ -99,12 +99,14 @@ export class Contest {
           type: MongooseSchema.Types.ObjectId,
           ref: Problem.name,
           required: true,
+          autopopulate: true,
         },
         maxScore: {
           type: Number,
           required: true,
           default: 100,
         },
+        _id: false,
       },
     ],
     required: true,
