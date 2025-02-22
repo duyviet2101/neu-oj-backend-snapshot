@@ -1,10 +1,19 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 import { TagDocument } from '@/schemas/tag.schema';
-import { UserDocument } from '@/schemas/user.schema';
 import {
   RoleShareProblemEnum,
   StatusProblemEnum,
 } from '@/constants/entity.enum.constant';
+import { UserResDto } from '@/modules/users/dto/user.res.dto';
+import { IsEnum } from 'class-validator';
+
+export class SharedWithDto {
+  @Type(() => UserResDto)
+  user: UserResDto;
+
+  @IsEnum(RoleShareProblemEnum)
+  role: RoleShareProblemEnum;
+}
 
 @Exclude()
 export class ProblemResDto {
@@ -45,7 +54,8 @@ export class ProblemResDto {
   slug: string;
 
   @Expose()
-  sharedWith: { user: UserDocument; role: RoleShareProblemEnum }[];
+  @Type(() => SharedWithDto)
+  sharedWith: SharedWithDto[];
 
   @Expose()
   languages: string[];
@@ -54,13 +64,15 @@ export class ProblemResDto {
   status: StatusProblemEnum;
 
   @Expose()
-  createdBy: UserDocument;
+  @Type(() => UserResDto)
+  createdBy: UserResDto;
 
   @Expose()
   createdAt: Date;
 
   @Expose()
-  updatedBy: UserDocument;
+  @Type(() => UserResDto)
+  updatedBy: UserResDto;
 
   @Expose()
   updatedAt: Date;

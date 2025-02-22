@@ -1,5 +1,5 @@
-import { Exclude, Expose } from 'class-transformer';
-import { UserDocument } from '@/schemas/user.schema';
+import { Exclude, Expose, Type } from 'class-transformer';
+import { UserResDto } from '@/modules/users/dto/user.res.dto';
 
 @Exclude()
 export class TestCaseResDto {
@@ -28,10 +28,12 @@ export class TestCaseResDto {
   tag: string;
 
   @Expose()
-  createdBy: UserDocument;
+  @Type(() => UserResDto)
+  createdBy: UserResDto;
 
   @Expose()
-  updatedBy: UserDocument;
+  @Type(() => UserResDto)
+  updatedBy: UserResDto;
 
   @Expose()
   createdAt: Date;

@@ -7,11 +7,11 @@ import {
   RoleShareProblemEnum,
   StatusProblemEnum,
 } from '@/constants/entity.enum.constant';
-import { User } from '@/schemas/user.schema';
+import { User, UserDocument } from '@/schemas/user.schema';
 import { TestCase } from '@/schemas/test-case.schema';
 
 type SharedWith = {
-  user: User;
+  user: UserDocument;
   role: RoleShareProblemEnum;
 };
 
@@ -83,7 +83,7 @@ export class Problem {
   @Prop({
     index: true,
     required: true,
-    default: true,
+    default: 'slug',
   })
   slug: string;
 
@@ -102,6 +102,7 @@ export class Problem {
           type: MongooseSchema.Types.ObjectId,
           ref: User.name,
           required: true,
+          autopopulate: true,
         },
         role: { type: String, enum: RoleShareProblemEnum, required: true },
         _id: false,
@@ -127,17 +128,19 @@ export class Problem {
     required: true,
     autopopulate: true,
   })
-  createdBy: User;
+  createdBy: UserDocument;
 
   @Prop({
     type: MongooseSchema.Types.ObjectId,
     ref: User.name,
     autopopulate: true,
   })
-  updatedBy: User;
+  updatedBy: UserDocument;
 }
 
 export const ProblemSchema = SchemaFactory.createForClass(Problem);
+
+ProblemSchema.index({ name: 'text', problemStatement: 'text' });
 
 ProblemSchema.pre<ProblemDocument>('save', function (next) {
   if (this.isModified('name')) {

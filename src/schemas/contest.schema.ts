@@ -1,14 +1,15 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
-import { User } from '@/schemas/user.schema';
+import { User, UserDocument } from '@/schemas/user.schema';
 import {
   StatusContestEnum,
   RoleShareContestEnum,
 } from '@/constants/entity.enum.constant';
 import { Problem } from '@/schemas/problem.schema';
+import slugify from 'slugify';
 
 type SharedWith = {
-  user: User;
+  user: UserDocument;
   role: RoleShareContestEnum;
 };
 
@@ -18,7 +19,7 @@ type ProblemField = {
 };
 
 type SignUp = {
-  user: User;
+  user: UserDocument;
   signUpTime: Date;
 };
 
@@ -35,32 +36,28 @@ export class Contest {
 
   @Prop({
     type: String,
-    required: true,
   })
   description: string;
 
   @Prop({
     type: Date,
-    required: true,
   })
   startTime: Date;
 
   @Prop({
     type: Date,
-    required: true,
   })
   endTime: Date;
 
   @Prop({
     type: Number,
-    required: true,
-    default: -1,
   })
   duration: number;
 
   @Prop({
     type: String,
     required: true,
+    default: 'slug',
   })
   slug: string;
 
@@ -68,8 +65,9 @@ export class Contest {
     type: MongooseSchema.Types.ObjectId,
     ref: User.name,
     required: true,
+    autopopulate: true,
   })
-  createdBy: User;
+  createdBy: UserDocument;
 
   @Prop({
     type: String,
@@ -85,6 +83,7 @@ export class Contest {
           type: MongooseSchema.Types.ObjectId,
           ref: User.name,
           required: true,
+          autopopulate: true,
         },
         role: { type: String, enum: RoleShareContestEnum, required: true },
         _id: false,
@@ -125,6 +124,7 @@ export class Contest {
           type: MongooseSchema.Types.ObjectId,
           ref: User.name,
           required: true,
+          autopopulate: true,
         },
         signUpTime: {
           type: Date,
@@ -135,6 +135,29 @@ export class Contest {
     ],
   })
   signUps: SignUp[];
+
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    autopopulate: true,
+  })
+  updatedBy: UserDocument;
 }
 
 export const ContestSchema = SchemaFactory.createForClass(Contest);
+
+ContestSchema.index({
+  name: 'text',
+});
+
+ContestSchema.pre('save', function (next) {
+  console.log(this.isModified('name'));
+  if (this.isModified('name')) {
+    this.slug = slugify(`${this.name} ${this._id}`, {
+      lower: true,
+      strict: true,
+      locale: 'vi',
+      trim: true,
+    });
+  }
+  next();
+});

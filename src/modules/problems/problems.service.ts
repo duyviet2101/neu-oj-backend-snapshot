@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Problem } from '@/schemas/problem.schema';
-import { FilterQuery, Model } from 'mongoose';
+import { FilterQuery, HydratedDocument, Model } from 'mongoose';
 import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.dto';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
@@ -29,48 +29,36 @@ export class ProblemsService {
     private readonly testCasesService: TestCasesService,
   ) {}
 
-  async checkAuthorisedUser(
+  async checkAuthorizedUser(
     problemId: string,
     userId: string,
     role: RoleShareProblemEnum | 'OWNER',
-  ) {
-    const queries: FilterQuery<Problem> = {
-      _id: problemId,
-    };
-
-    if (role === 'OWNER') {
-      queries.createdBy = userId;
-    } else if (role === RoleShareProblemEnum.VIEW) {
-      queries.$or = [
-        {
-          'sharedWith.user': userId,
-        },
-        {
-          createdBy: userId,
-        },
-      ];
-    } else {
-      queries.$or = [
-        {
-          'sharedWith.user': userId,
-          'sharedWith.role': RoleShareProblemEnum.EDIT,
-        },
-        {
-          createdBy: userId,
-        },
-      ];
+  ): Promise<HydratedDocument<Problem>> {
+    const problem = await this.problemModel.findById(problemId);
+    if (!problem) {
+      throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
     }
 
-    const problem = await this.problemModel.findOne(queries);
+    let isAuthorized = false;
 
-    if (!problem) {
-      const isExist = await this.problemModel.exists({
-        _id: problemId,
-      });
+    if (role === 'OWNER') {
+      isAuthorized = problem.createdBy._id.toString() === userId;
+    } else if (role === RoleShareProblemEnum.VIEW) {
+      isAuthorized =
+        problem.status === StatusProblemEnum.PUBLIC ||
+        problem.createdBy._id.toString() === userId ||
+        problem.sharedWith.some((item) => item.user._id.toString() === userId);
+    } else {
+      isAuthorized =
+        problem.createdBy._id.toString() === userId ||
+        problem.sharedWith.some(
+          (item) =>
+            item.user._id.toString() === userId &&
+            item.role === RoleShareProblemEnum.EDIT,
+        );
+    }
 
-      if (!isExist) {
-        throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
-      }
+    if (!isAuthorized) {
       throw new ForbiddenException('not_authorized');
     }
 
@@ -91,6 +79,11 @@ export class ProblemsService {
         },
       ],
     };
+
+    if (reqDto.q) {
+      queries.$text = { $search: reqDto.q };
+    }
+
     if (reqDto.published) {
       queries.status = {
         $ne: StatusProblemEnum.DRAFT,
@@ -111,7 +104,11 @@ export class ProblemsService {
     );
 
     return new OffsetPaginatedDto(
-      plainToInstance(ProblemResDto, entities, { enableCircularCheck: true }),
+      plainToInstance(
+        ProblemResDto,
+        entities.map((problem) => problem.toJSON({ flattenObjectIds: true })),
+        { enableCircularCheck: true },
+      ),
       metaDto,
     );
   }
@@ -123,7 +120,7 @@ export class ProblemsService {
       throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
     }
 
-    const problem = await this.checkAuthorisedUser(
+    const problem = await this.checkAuthorizedUser(
       id,
       userId,
       RoleShareProblemEnum.VIEW,
@@ -159,7 +156,7 @@ export class ProblemsService {
   }
 
   async update(id: string, dto: UpdateProblemReqDto, updaterId: string) {
-    await this.checkAuthorisedUser(id, updaterId, RoleShareProblemEnum.EDIT);
+    await this.checkAuthorizedUser(id, updaterId, RoleShareProblemEnum.EDIT);
 
     const res = await this.problemModel.findOneAndUpdate(
       { _id: id },
@@ -184,9 +181,9 @@ export class ProblemsService {
   }
 
   async delete(id: string, userId: string) {
-    await this.checkAuthorisedUser(id, userId, 'OWNER');
+    await this.checkAuthorizedUser(id, userId, 'OWNER');
 
-    await this.problemModel.deleteOne({ _id: id });
+    await this.problemModel.findByIdAndDelete(id);
   }
 
   async createTestCase(
@@ -194,7 +191,7 @@ export class ProblemsService {
     dto: CreateTestCaseReqDto,
     creatorId: string,
   ): Promise<TestCaseResDto> {
-    await this.checkAuthorisedUser(
+    await this.checkAuthorizedUser(
       problemId,
       creatorId,
       RoleShareProblemEnum.EDIT,
@@ -208,7 +205,7 @@ export class ProblemsService {
     dto: ListTestCasesReqDto,
     userId: string,
   ): Promise<OffsetPaginatedDto<TestCaseResDto>> {
-    await this.checkAuthorisedUser(
+    await this.checkAuthorizedUser(
       problemId,
       userId,
       RoleShareProblemEnum.EDIT,
@@ -223,7 +220,7 @@ export class ProblemsService {
     dto: UpdateTestCaseReqDto,
     userId: string,
   ): Promise<TestCaseResDto> {
-    await this.checkAuthorisedUser(
+    await this.checkAuthorizedUser(
       problemId,
       userId,
       RoleShareProblemEnum.EDIT,
@@ -233,7 +230,7 @@ export class ProblemsService {
   }
 
   async deleteTestCase(problemId: string, testCaseId: string, userId: string) {
-    await this.checkAuthorisedUser(
+    await this.checkAuthorizedUser(
       problemId,
       userId,
       RoleShareProblemEnum.EDIT,

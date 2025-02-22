@@ -11,6 +11,7 @@ import databaseConfig from '@/database/config/database.config';
 import AuthConfig from '@/modules/auth/config/auth.config';
 import { LoggerModule } from 'nestjs-pino';
 import { TestCasesModule } from './modules/test-cases/test-cases.module';
+import { ContestsModule } from './modules/contests/contests.module';
 import loggerFactory from '@/utils/logger-factory';
 
 @Module({
@@ -48,6 +49,7 @@ import loggerFactory from '@/utils/logger-factory';
       useFactory: loggerFactory,
     }),
     TestCasesModule,
+    ContestsModule,
   ],
 })
 export class AppModule {}
