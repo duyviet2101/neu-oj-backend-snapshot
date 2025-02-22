@@ -7,7 +7,8 @@ export enum ErrorCode {
   V002 = 'user_validation_is_invalid',
 
   PROBLEM_NOT_FOUND = 'problem_not_found',
-  PROBLEM_ALREADY_EXISTS = 'problem_already_exists',
+
+  TEST_CASE_NOT_FOUND = 'test_case_not_found',
 
   // Error
   E001 = 'user_error_username_or_email_exists',

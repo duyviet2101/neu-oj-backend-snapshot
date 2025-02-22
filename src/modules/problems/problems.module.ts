@@ -5,6 +5,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Problem, ProblemSchema } from '@/schemas/problem.schema';
 import { TagsModule } from '@/modules/tags/tags.module';
 import { TestCase, TestCaseSchema } from '@/schemas/test-case.schema';
+import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { TestCase, TestCaseSchema } from '@/schemas/test-case.schema';
       { name: TestCase.name, schema: TestCaseSchema },
     ]),
     TagsModule,
+    TestCasesModule,
   ],
   controllers: [ProblemsController],
   providers: [ProblemsService],

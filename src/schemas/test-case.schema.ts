@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Problem } from '@/schemas/problem.schema';
+import { ProblemDocument } from '@/schemas/problem.schema';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
+import { User } from '@/schemas/user.schema';
 
 export type TestCaseDocument = HydratedDocument<TestCase>;
 
@@ -11,7 +12,13 @@ export class TestCase {
     ref: 'Problem',
     required: true,
   })
-  problem: Problem;
+  problem: ProblemDocument;
+
+  @Prop({
+    default: 0,
+    required: true,
+  })
+  index: number;
 
   @Prop({
     required: true,
@@ -24,12 +31,12 @@ export class TestCase {
   output: string;
 
   @Prop({
-    required: true,
+    required: false,
   })
   explanation: string;
 
   @Prop({
-    required: true,
+    default: false,
   })
   isSample: boolean;
 
@@ -40,6 +47,21 @@ export class TestCase {
 
   @Prop()
   tag: string;
+
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: User.name,
+    required: true,
+    autopopulate: true,
+  })
+  createdBy: User;
+
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: User.name,
+    autopopulate: true,
+  })
+  updatedBy: User;
 }
 
 export const TestCaseSchema = SchemaFactory.createForClass(TestCase);

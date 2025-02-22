@@ -16,6 +16,11 @@ import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto
 import { CurrentUser } from '@/decorators/current-user.decorator';
 import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
 import { UpdateProblemReqDto } from '@/modules/problems/dto/update-problem.req.dto';
+import { CreateTestCaseReqDto } from '@/modules/test-cases/dto/create-test-case.req.dto';
+import { ListTestCasesReqDto } from '@/modules/test-cases/dto/list-test-cases.req.dto';
+import { TestCaseResDto } from '@/modules/test-cases/dto/test-case.res.dto';
+import convertSlugToId from '@/helpers/convertSlugToId';
+import { UpdateTestCaseReqDto } from '@/modules/test-cases/dto/update-test-case.req.dto';
 
 @Controller('problems')
 export class ProblemsController {
@@ -64,5 +69,59 @@ export class ProblemsController {
   ): Promise<void> {
     const userId = userToken.id;
     return this.problemsService.delete(id, userId);
+  }
+
+  @Post(':slug/test-cases')
+  async createTestCase(
+    @Param('slug') slug: string,
+    @Body() dto: CreateTestCaseReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.problemsService.createTestCase(
+      convertSlugToId(slug),
+      dto,
+      userToken.id,
+    );
+  }
+
+  @Get(':slug/test-cases')
+  async findTestCases(
+    @Param('slug') slug: string,
+    @Query() dto: ListTestCasesReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<OffsetPaginatedDto<TestCaseResDto>> {
+    return this.problemsService.findTestCases(
+      convertSlugToId(slug),
+      dto,
+      userToken.id,
+    );
+  }
+
+  @Patch(':slug/test-cases/:id')
+  async updateTestCase(
+    @Param('slug') slug: string,
+    @Param('id') id: string,
+    @Body() dto: UpdateTestCaseReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.problemsService.updateTestCase(
+      convertSlugToId(slug),
+      id,
+      dto,
+      userToken.id,
+    );
+  }
+
+  @Delete(':slug/test-cases/:id')
+  async deleteTestCase(
+    @Param('slug') slug: string,
+    @Param('id') id: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.problemsService.deleteTestCase(
+      convertSlugToId(slug),
+      id,
+      userToken.id,
+    );
   }
 }

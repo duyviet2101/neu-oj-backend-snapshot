@@ -1,4 +1,4 @@
-import { FilterQuery, Model } from 'mongoose';
+import { FilterQuery, HydratedDocument, Model } from 'mongoose';
 import { PageOptionsDto } from '@/common/dto/offset-pagination/page-options.dto';
 import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
 
@@ -11,7 +11,7 @@ export async function paginate<T>(
     takeAll: boolean;
     populate?: string;
   }>,
-): Promise<[T[], OffsetPaginationDto]> {
+): Promise<[HydratedDocument<T>[], OffsetPaginationDto]> {
   const builder = model.find(filter);
   if (!options?.takeAll) {
     builder.skip(pageOptionsDto.offset).limit(pageOptionsDto.limit);
@@ -20,12 +20,12 @@ export async function paginate<T>(
     builder.populate(options.populate);
   }
 
-  const entities: T[] = await builder.exec();
+  const entities: HydratedDocument<T>[] = await builder.exec();
 
   let count = -1;
 
   if (!options?.skipCount) {
-    count = await model.countDocuments();
+    count = await model.countDocuments(filter);
   }
 
   const metaDto = new OffsetPaginationDto(count, pageOptionsDto);

@@ -10,6 +10,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import databaseConfig from '@/database/config/database.config';
 import AuthConfig from '@/modules/auth/config/auth.config';
 import { LoggerModule } from 'nestjs-pino';
+import { TestCasesModule } from './modules/test-cases/test-cases.module';
 import loggerFactory from '@/utils/logger-factory';
 
 @Module({
@@ -46,6 +47,7 @@ import loggerFactory from '@/utils/logger-factory';
       inject: [ConfigService],
       useFactory: loggerFactory,
     }),
+    TestCasesModule,
   ],
 })
 export class AppModule {}

@@ -1,17 +1,28 @@
-import { IsEnum, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import {
   DEFAULT_CURRENT_PAGE,
   DEFAULT_PAGE_LIMIT,
+  DEFAULT_MAX_PAGE_LIMIT,
   Order,
 } from '@/constants/app.constant';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 export class PageOptionsDto {
   @Type(() => Number)
   @IsNumber()
   @IsOptional()
   @Min(1)
-  readonly limit?: number = DEFAULT_PAGE_LIMIT;
+  @Transform(({ value }) =>
+    value > DEFAULT_MAX_PAGE_LIMIT ? DEFAULT_MAX_PAGE_LIMIT : value,
+  )
+  limit?: number = DEFAULT_PAGE_LIMIT;
 
   @Type(() => Number)
   @IsNumber()
