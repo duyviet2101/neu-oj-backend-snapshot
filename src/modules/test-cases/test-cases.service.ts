@@ -24,15 +24,18 @@ export class TestCasesService {
     dto: CreateTestCaseReqDto,
     creatorId: string,
   ): Promise<TestCaseResDto> {
-    const count = await this.testCaseModel.countDocuments({
-      problem: problemId,
-    });
+    const lastTestCase = await this.testCaseModel
+      .findOne({ problem: problemId })
+      .sort({ index: -1 })
+      .exec();
+
+    const newIndex = lastTestCase ? lastTestCase.index + 1 : 1;
 
     const testCase = new this.testCaseModel({
       ...dto,
       problem: problemId,
       createdBy: creatorId,
-      index: count + 1,
+      index: newIndex,
     });
 
     await testCase.save();
