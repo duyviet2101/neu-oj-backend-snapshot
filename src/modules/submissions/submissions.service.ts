@@ -145,11 +145,12 @@ export class SubmissionsService {
     submissionId: string,
     userId: string,
   ): Promise<SubmissionResDto> {
-    await this.updateSubmissionStatus(submissionId, userId);
+    console.log(userId);
+    await this.updateSubmissionStatus(submissionId);
     const res = await this.submissionModel
       .findOne({
         _id: submissionId,
-        user: userId,
+        // user: userId, #TODO: check permission
       })
       .populate(['testCases.testCase']);
 
@@ -211,12 +212,15 @@ export class SubmissionsService {
 
   async updateSubmissionStatus(
     submissionId: string,
-    userId: string,
+    userId?: string,
   ): Promise<SubmissionResDto> {
-    const submission = await this.submissionModel.findOne({
+    const queries = {
       _id: submissionId,
-      user: userId,
-    });
+    };
+    if (userId) {
+      queries['user'] = userId;
+    }
+    const submission = await this.submissionModel.findOne(queries);
 
     if (!submission)
       throw new ValidationException(ErrorCode.SUBMISSION_NOT_FOUND);

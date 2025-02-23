@@ -22,6 +22,7 @@ import { ProblemsService } from '@/modules/problems/problems.service';
 import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
 import { TestCase } from '@/schemas/test-case.schema';
 import { Submission } from '@/schemas/submission.schema';
+import _ from 'lodash';
 
 @Injectable()
 export class ContestsService {
@@ -408,7 +409,13 @@ export class ContestsService {
           _id: problemId,
           name: problems[problemId].name,
           slug: problems[problemId].slug,
-          submissions: submissions.length,
+          submissions: submissions
+            .map((submission) =>
+              _.pick(submission, ['_id', 'status', 'createdAt']),
+            )
+            .sort(
+              (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+            ) as any[],
           failedCount: submissions.filter(
             (submission) => submission.status !== StatusSubmissionEnum.Accepted,
           ).length,
@@ -427,7 +434,7 @@ export class ContestsService {
             _id: problem._id,
             name: problem.name,
             slug: problem.slug,
-            submissions: 0,
+            submissions: [],
             failedCount: 0,
             isPassed: false,
           };
