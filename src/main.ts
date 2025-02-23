@@ -55,7 +55,7 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(configService.getOrThrow('app', { infer: true }));
+  await app.listen(configService.getOrThrow('app', { infer: true }), '0.0.0.0');
 
   console.log(`Application is running on: ${await app.getUrl()}`);
 
