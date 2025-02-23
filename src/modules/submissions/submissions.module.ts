@@ -30,5 +30,6 @@ import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
   ],
   controllers: [SubmissionsController],
   providers: [SubmissionsService],
+  exports: [MongooseModule],
 })
 export class SubmissionsModule {}

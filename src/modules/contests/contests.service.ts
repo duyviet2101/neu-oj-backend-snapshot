@@ -20,12 +20,15 @@ import { UpdateContestReqDto } from '@/modules/contests/dto/update-contest.req.d
 import { ProblemsService } from '@/modules/problems/problems.service';
 import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
 import { TestCase } from '@/schemas/test-case.schema';
+import { Submission } from '@/schemas/submission.schema';
 
 @Injectable()
 export class ContestsService {
   constructor(
     @InjectModel(Contest.name) private readonly contestModel: Model<Contest>,
     @InjectModel(TestCase.name) private readonly testCaseModel: Model<TestCase>,
+    @InjectModel(Submission.name)
+    private readonly submissionModel: Model<Submission>,
     private readonly problemsService: ProblemsService,
   ) {}
 
@@ -154,6 +157,22 @@ export class ContestsService {
           { autopopulate: false },
         )
         .select('-problem -createdBy -updatedBy -createdAt -updatedAt -__v');
+
+      const latestSubmission = await this.submissionModel
+        .findOne(
+          {
+            contest: id,
+            problem: problem._id,
+            user: userId,
+          },
+          {},
+          { autopopulate: false },
+        )
+        .sort({ createdAt: -1 });
+
+      if (latestSubmission) {
+        problem.latestSubmission = latestSubmission.status;
+      }
 
       problems.push({
         problem,

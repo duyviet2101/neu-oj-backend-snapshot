@@ -3,6 +3,7 @@ import { TagDocument } from '@/schemas/tag.schema';
 import {
   RoleShareProblemEnum,
   StatusProblemEnum,
+  StatusSubmissionEnum,
 } from '@/constants/entity.enum.constant';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { IsEnum, ValidateNested } from 'class-validator';
@@ -87,4 +88,8 @@ export class ProblemResDto {
   @ValidateNested({ each: true })
   @Type(() => TestCaseResDto)
   samples?: TestCaseResDto[];
+
+  @Expose()
+  @IsEnum(StatusSubmissionEnum)
+  latestSubmission?: StatusSubmissionEnum;
 }
