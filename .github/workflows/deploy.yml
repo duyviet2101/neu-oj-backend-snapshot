@@ -34,6 +34,10 @@ jobs:
           echo "AUTH_FORGOT_TOKEN_EXPIRES_IN=${{ secrets.AUTH_FORGOT_TOKEN_EXPIRES_IN }}" >> .env
           echo "AUTH_CONFIRM_EMAIL_SECRET=${{ secrets.AUTH_CONFIRM_EMAIL_SECRET }}" >> .env
           echo "AUTH_CONFIRM_EMAIL_TOKEN_EXPIRES_IN=${{ secrets.AUTH_CONFIRM_EMAIL_TOKEN_EXPIRES_IN }}" >> .env
+          echo "APP_LOG_LEVEL=${{ secrets.APP_LOG_LEVEL }}" >> .env
+          echo "APP_LOG_SERVICE=${{ secrets.APP_LOG_SERVICE }}" >> .env
+          echo "JUDGE_API_URL=${{ secrets.JUDGE_API_URL }}" >> .env
+          echo "JUDGE_AUTH_TOKEN=${{ secrets.JUDGE_AUTH_TOKEN }}" >> .env
       - name: Build
         run: yarn build
       - run: pm2 restart neu-oj-backend
