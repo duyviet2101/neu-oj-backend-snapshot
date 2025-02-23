@@ -181,9 +181,10 @@ export class ContestsService {
       });
     }
 
-    const isSignedUp = contest.signUps.some(
-      (item) => item.user._id.toString() === userId,
-    );
+    const isSignedUp =
+      contest.signUps.some((item) => item?.user?._id?.toString() === userId) ||
+      userId === contest.createdBy._id.toString() ||
+      contest.sharedWith.some((item) => item.user._id.toString() === userId);
 
     return plainToInstance(
       ContestResDto,
