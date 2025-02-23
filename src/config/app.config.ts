@@ -44,6 +44,12 @@ class EnvironmentVariablesValidator {
   )
   @IsOptional()
   APP_CORS_ORIGIN: string;
+
+  @IsString()
+  JUDGE_API_URL: string;
+
+  @IsString()
+  JUDGE_AUTH_TOKEN: string;
 }
 
 export default registerAs<AppConfig>('app', () => {
@@ -63,6 +69,8 @@ export default registerAs<AppConfig>('app', () => {
     corsOrigin: getCorsOrigin(),
     logLevel: process.env.APP_LOG_LEVEL || 'warn',
     logService: process.env.APP_LOG_SERVICE || LogService.CONSOLE,
+    judgeApiUrl: process.env.JUDGE_API_URL,
+    judgeAuthToken: process.env.JUDGE_AUTH_TOKEN,
   };
 });
 

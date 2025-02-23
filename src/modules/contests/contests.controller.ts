@@ -84,4 +84,12 @@ export class ContestsController {
       userToken.id,
     );
   }
+
+  @Post(':slug/sign-up')
+  async signUp(
+    @Param('slug') slug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.contestsService.signUpContest(slug, userToken.id);
+  }
 }

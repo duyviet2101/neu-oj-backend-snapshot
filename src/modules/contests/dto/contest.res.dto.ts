@@ -61,4 +61,7 @@ export class ContestResDto {
   @Expose()
   @Type(() => Problems)
   problems: Problems;
+
+  @Expose()
+  isSignedUp?: boolean;
 }

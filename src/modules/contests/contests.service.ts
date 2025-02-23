@@ -161,11 +161,16 @@ export class ContestsService {
       });
     }
 
+    const isSignedUp = contest.signUps.some(
+      (item) => item.user.toString() === userId,
+    );
+
     return plainToInstance(
       ContestResDto,
       {
         ...contest.toJSON({ flattenObjectIds: true }),
         problems,
+        isSignedUp,
       },
       { enableCircularCheck: true },
     );
@@ -200,6 +205,37 @@ export class ContestsService {
     await this.checkAuthorizedUser(id, userId, 'OWNER');
 
     await this.contestModel.findByIdAndDelete(id);
+  }
+
+  async signUpContest(slug: string, userId: string) {
+    await this.checkAuthorizedUser(
+      convertSlugToId(slug),
+      userId,
+      RoleShareContestEnum.VIEW,
+    );
+
+    const res = await this.contestModel.findOneAndUpdate(
+      {
+        _id: convertSlugToId(slug),
+      },
+      {
+        $addToSet: {
+          signUps: {
+            user: userId,
+            signUpTime: new Date(),
+          },
+        },
+      },
+      {
+        new: true,
+      },
+    );
+
+    return plainToInstance(
+      ContestResDto,
+      res.toJSON({ flattenObjectIds: true }),
+      { enableCircularCheck: true },
+    );
   }
 
   async addProblemToContest(
