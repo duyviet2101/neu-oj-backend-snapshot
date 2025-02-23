@@ -126,6 +126,7 @@ export class Contest {
           type: MongooseSchema.Types.ObjectId,
           ref: User.name,
           required: true,
+          autopopulate: true,
         },
         signUpTime: {
           type: Date,

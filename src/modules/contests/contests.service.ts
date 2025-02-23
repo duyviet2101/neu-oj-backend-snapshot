@@ -11,6 +11,7 @@ import {
   RoleShareContestEnum,
   RoleShareProblemEnum,
   StatusContestEnum,
+  StatusSubmissionEnum,
 } from '@/constants/entity.enum.constant';
 import { paginate } from '@/utils/offset-pagination';
 import { ValidationException } from '@/exceptions/validation.exception';
@@ -181,7 +182,7 @@ export class ContestsService {
     }
 
     const isSignedUp = contest.signUps.some(
-      (item) => item.user.toString() === userId,
+      (item) => item.user._id.toString() === userId,
     );
 
     return plainToInstance(
@@ -350,5 +351,95 @@ export class ContestsService {
       res.toJSON({ flattenObjectIds: true }),
       { enableCircularCheck: true },
     );
+  }
+
+  async getLeaderboard(slug: string, userId: string) {
+    const contest = await this.checkAuthorizedUser(
+      convertSlugToId(slug),
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    const problems = contest.problems.reduce(
+      (acc, item) => {
+        const problem = item.problem;
+        const key = problem._id.toString();
+        acc[key] = {
+          _id: key,
+          name: problem.name,
+          slug: problem.slug,
+        };
+        return acc;
+      },
+      {} as { [key: string]: { _id: string; name: string; slug: string } },
+    );
+
+    const signUps = contest.signUps.map((item) => item.user);
+
+    const leaderboard: any[] = signUps
+      .map((user) => ({
+        _id: user._id.toString(),
+        email: user.email,
+        name: user.name,
+        avatar: user.avatar,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    for (const item of leaderboard) {
+      const submissions = await this.submissionModel.find({
+        contest: contest._id,
+        user: item._id,
+      });
+
+      const problemGroup: { [key: string]: any[] } = submissions.reduce(
+        (acc, submission) => {
+          if (!acc[submission.problem.toString()]) {
+            acc[submission.problem.toString()] = [];
+          }
+          acc[submission.problem.toString()].push(submission);
+          return acc;
+        },
+        {},
+      );
+
+      for (const [problemId, submissions] of Object.entries(problemGroup)) {
+        item[problemId] = {
+          _id: problemId,
+          name: problems[problemId].name,
+          slug: problems[problemId].slug,
+          submissions: submissions.length,
+          failedCount: submissions.filter(
+            (submission) => submission.status !== StatusSubmissionEnum.Accepted,
+          ).length,
+          isPassed: submissions.some(
+            (submission) => submission.status === StatusSubmissionEnum.Accepted,
+          ),
+          time: submissions.find(
+            (submission) => submission.status === StatusSubmissionEnum.Accepted,
+          )?.createdAt,
+        };
+      }
+
+      for (const problem of Object.values(problems)) {
+        if (!item[problem._id]) {
+          item[problem._id] = {
+            _id: problem._id,
+            name: problem.name,
+            slug: problem.slug,
+            submissions: 0,
+            failedCount: 0,
+            isPassed: false,
+          };
+        }
+      }
+
+      item.solved = Object.values(item).filter(
+        (problem: any) => problem?._id && problem?.isPassed,
+      ).length;
+    }
+
+    return {
+      data: leaderboard,
+    };
   }
 }

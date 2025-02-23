@@ -92,4 +92,12 @@ export class ContestsController {
   ) {
     return this.contestsService.signUpContest(slug, userToken.id);
   }
+
+  @Get(':slug/leaderboard')
+  async getLeaderboard(
+    @Param('slug') slug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.contestsService.getLeaderboard(slug, userToken.id);
+  }
 }
