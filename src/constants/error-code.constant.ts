@@ -13,6 +13,8 @@ export enum ErrorCode {
   CONTEST_NOT_FOUND = 'contest_not_found',
   PROBLEM_ALREADY_ADDED = 'problem_already_added',
 
+  SUBMISSION_NOT_FOUND = 'submission_not_found',
+
   // Error
   E001 = 'user_error_username_or_email_exists',
   E002 = 'user_error_not_found',

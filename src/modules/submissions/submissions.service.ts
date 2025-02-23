@@ -3,20 +3,40 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Submission } from '@/schemas/submission.schema';
 import { Model } from 'mongoose';
 import { RunCodeReqDto } from '@/modules/submissions/dto/run-code.req.dto';
-import { RunCodeResDto } from '@/modules/submissions/dto/run-code.res.dto';
+import { RunCodeAsyncResDto } from '@/modules/submissions/dto/run-code-async.res.dto';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { plainToInstance } from 'class-transformer';
+import {
+  CreateSubmissionReqDto,
+  Language,
+} from '@/modules/submissions/dto/create-submission.req.dto';
+import { SubmissionResDto } from '@/modules/submissions/dto/submission.res.dto';
+import { TestCase } from '@/schemas/test-case.schema';
+import { ValidationException } from '@/exceptions/validation.exception';
+import { ErrorCode } from '@/constants/error-code.constant';
+import {
+  StatusSubmissionEnum,
+  StatusTestCaseSubmissionEnum,
+} from '@/constants/entity.enum.constant';
+import { RunCodeSyncResDto } from '@/modules/submissions/dto/run-code-sync.res.dto';
+import { encodeBase64 } from '@/helpers/base64Funcs';
+import { ListSubmissionUserReqDto } from '@/modules/submissions/dto/list-submission-user.req.dto';
+import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
+import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 
 @Injectable()
 export class SubmissionsService {
   constructor(
     @InjectModel(Submission.name)
     private readonly submissionModel: Model<Submission>,
+    @InjectModel(TestCase.name) private readonly testCaseModel: Model<TestCase>,
     private readonly httpService: HttpService,
   ) {}
 
-  async runCode(dto: RunCodeReqDto): Promise<RunCodeResDto> {
+  async runCode(
+    dto: RunCodeReqDto,
+  ): Promise<RunCodeAsyncResDto | RunCodeSyncResDto> {
     const {
       source_code,
       language_id,
@@ -24,6 +44,7 @@ export class SubmissionsService {
       wait,
       stdin,
       expected_output,
+      callback_url,
     } = dto;
 
     const res = await firstValueFrom(
@@ -34,21 +55,231 @@ export class SubmissionsService {
           language_id,
           stdin,
           expected_output,
-          callback_url:
-            'http://host.docker.internal:8020/submissions/callback-run-code',
+          callback_url,
         },
         { params: { base64_encoded, wait } },
       ),
     );
 
-    console.log(res.data);
+    if (wait === false)
+      return plainToInstance(RunCodeAsyncResDto, res.data, {
+        enableCircularCheck: true,
+      });
 
-    return plainToInstance(RunCodeResDto, res.data, {
+    return plainToInstance(RunCodeSyncResDto, res.data, {
+      enableCircularCheck: true,
+    });
+  }
+
+  async getResultRunCode(token: string): Promise<RunCodeSyncResDto> {
+    const res = await firstValueFrom(
+      this.httpService.get(`/submissions/${token}`, {
+        params: {
+          base64_encoded: true,
+        },
+      }),
+    );
+    return plainToInstance(RunCodeSyncResDto, res.data, {
       enableCircularCheck: true,
     });
   }
 
   async callbackRunCode(dto) {
     console.log('callback:::', dto);
+  }
+
+  async createSubmission(
+    dto: CreateSubmissionReqDto,
+    userId: string,
+  ): Promise<SubmissionResDto> {
+    const testCases = await this.testCaseModel
+      .find({
+        problem: dto.problemId,
+        isSample: !!dto.isTest,
+      })
+      .lean();
+
+    if (testCases.length <= 0)
+      throw new ValidationException(ErrorCode.TEST_CASE_NOT_FOUND);
+
+    const tokens = {};
+    for (const testCase of testCases) {
+      const res: RunCodeAsyncResDto = await this.runCode({
+        stdin: encodeBase64(testCase.input),
+        expected_output: encodeBase64(testCase.output),
+        source_code: encodeBase64(dto.code),
+        language_id: dto.language.id,
+        base64_encoded: true,
+        wait: false,
+        callback_url:
+          'http://host.docker.internal:8020/submissions/callback-run-code',
+      });
+      tokens[testCase._id.toString()] = res.token;
+    }
+
+    const submission = new this.submissionModel({
+      ...dto,
+      problem: dto.problemId,
+      contest: dto.contestId,
+      language: {
+        id: dto.language.id,
+        name: dto.language.name,
+      },
+      user: userId,
+      testCases: testCases.map((item) => ({
+        testCase: item._id,
+        status: StatusTestCaseSubmissionEnum.InQueue,
+        token: tokens[item._id.toString()],
+      })),
+    });
+
+    await submission.save();
+    await submission.populate(['testCases.testCase', 'user']);
+
+    return plainToInstance(SubmissionResDto, submission, {
+      enableCircularCheck: true,
+    });
+  }
+
+  async getSubmission(
+    submissionId: string,
+    userId: string,
+  ): Promise<SubmissionResDto> {
+    await this.updateSubmissionStatus(submissionId, userId);
+    const res = await this.submissionModel
+      .findOne({
+        _id: submissionId,
+        user: userId,
+      })
+      .populate(['testCases.testCase']);
+
+    if (!res) throw new ValidationException(ErrorCode.SUBMISSION_NOT_FOUND);
+
+    return plainToInstance(SubmissionResDto, res, {
+      enableCircularCheck: true,
+    });
+  }
+
+  async getSubmissionsUser(
+    dto: ListSubmissionUserReqDto,
+    userId: string,
+  ): Promise<OffsetPaginatedDto<SubmissionResDto>> {
+    const submissions: any[] = await this.submissionModel
+      .find({
+        contest: dto.contestId,
+        problem: dto.problemId,
+        user: userId,
+      })
+      .skip(dto.offset)
+      .limit(dto.limit)
+      .populate(['testCases.testCase']);
+
+    const count = await this.submissionModel.countDocuments({
+      contest: dto.contestId,
+      problem: dto.problemId,
+      user: userId,
+    });
+
+    const metaDto = new OffsetPaginationDto(count, {
+      limit: dto.limit,
+      offset: dto.offset,
+      page: dto.page,
+      order: dto.order,
+      q: dto.q,
+    });
+
+    for (let submission of submissions) {
+      submission = submission.toJSON({ flattenObjectIds: true });
+      if (
+        submission.status === StatusSubmissionEnum.InQueue ||
+        submission.status === StatusSubmissionEnum.Processing
+      ) {
+        submission = await this.updateSubmissionStatus(
+          submission._id.toString(),
+          userId,
+        );
+      }
+    }
+
+    return new OffsetPaginatedDto(
+      plainToInstance(SubmissionResDto, submissions, {
+        enableCircularCheck: true,
+      }),
+      metaDto,
+    );
+  }
+
+  async updateSubmissionStatus(
+    submissionId: string,
+    userId: string,
+  ): Promise<SubmissionResDto> {
+    const submission = await this.submissionModel.findOne({
+      _id: submissionId,
+      user: userId,
+    });
+
+    if (!submission)
+      throw new ValidationException(ErrorCode.SUBMISSION_NOT_FOUND);
+
+    const testCasesNotDone = submission.testCases.filter(
+      (item) =>
+        item.status === StatusTestCaseSubmissionEnum.InQueue ||
+        item.status === StatusTestCaseSubmissionEnum.Processing,
+    );
+
+    if (testCasesNotDone.length === 0) return;
+
+    for (const item of testCasesNotDone) {
+      const res = await this.getResultRunCode(item.token);
+      item.status = res.status.id;
+      item.time = res.time;
+      item.memory = res.memory;
+      console.log(item.time, res.time);
+    }
+    submission.markModified('testCases');
+
+    if (
+      submission.testCases.every(
+        (item) => item.status === StatusTestCaseSubmissionEnum.Accepted,
+      )
+    ) {
+      submission.status = StatusSubmissionEnum.Accepted;
+    } else if (
+      submission.testCases.some(
+        (item) => item.status === StatusTestCaseSubmissionEnum.InQueue,
+      )
+    ) {
+      submission.status = StatusSubmissionEnum.InQueue;
+    } else if (
+      submission.testCases.some(
+        (item) => item.status === StatusTestCaseSubmissionEnum.Processing,
+      )
+    ) {
+      submission.status = StatusSubmissionEnum.Processing;
+    } else if (
+      submission.testCases.some(
+        (item) => item.status === StatusTestCaseSubmissionEnum.WrongAnswer,
+      )
+    ) {
+      submission.status = StatusSubmissionEnum.WrongAnswer;
+    } else {
+      submission.status = StatusSubmissionEnum.Error;
+    }
+    submission.markModified('status');
+
+    await submission.save();
+
+    return plainToInstance(
+      SubmissionResDto,
+      submission.toJSON({ flattenObjectIds: true }),
+      {
+        enableCircularCheck: true,
+      },
+    );
+  }
+
+  async getLanguages(): Promise<Language[]> {
+    const res = await firstValueFrom(this.httpService.get('/languages'));
+    return res.data;
   }
 }

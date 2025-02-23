@@ -6,6 +6,7 @@ import { Submission, SubmissionSchema } from '@/schemas/submission.schema';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AllConfigType } from '@/config/config.type';
+import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
 
 @Module({
   imports: [
@@ -22,8 +23,10 @@ import { AllConfigType } from '@/config/config.type';
             infer: true,
           }),
         },
+        timeout: 10 * 60 * 1000,
       }),
     }),
+    TestCasesModule,
   ],
   controllers: [SubmissionsController],
   providers: [SubmissionsService],

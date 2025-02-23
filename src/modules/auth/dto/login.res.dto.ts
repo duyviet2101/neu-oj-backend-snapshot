@@ -1,5 +1,5 @@
 import { Exclude, Expose, Type } from 'class-transformer';
-import { IsNumber, IsString } from 'class-validator';
+import { IsNumber, IsString, ValidateNested } from 'class-validator';
 
 @Exclude()
 class User {
@@ -22,6 +22,7 @@ class User {
 @Exclude()
 export class LoginResDto {
   @Expose()
+  @ValidateNested()
   @Type(() => User)
   user!: User;
 

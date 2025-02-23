@@ -1,5 +1,6 @@
 import { Exclude, Expose, Type } from 'class-transformer';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
+import { ValidateNested } from 'class-validator';
 
 @Exclude()
 export class TestCaseResDto {
@@ -29,10 +30,12 @@ export class TestCaseResDto {
 
   @Expose()
   @Type(() => UserResDto)
+  @ValidateNested()
   createdBy: UserResDto;
 
   @Expose()
   @Type(() => UserResDto)
+  @ValidateNested()
   updatedBy: UserResDto;
 
   @Expose()

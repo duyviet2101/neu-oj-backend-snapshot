@@ -5,9 +5,8 @@ import { Contest, ContestDocument } from '@/schemas/contest.schema';
 import { User, UserDocument } from '@/schemas/user.schema';
 import { TestCase } from '@/schemas/test-case.schema';
 import {
-  ReasonTestCaseSubmissionEnum,
-  StatusSubmissionEnum,
   StatusTestCaseSubmissionEnum,
+  StatusSubmissionEnum,
 } from '@/constants/entity.enum.constant';
 
 export type SubmissionDocument = HydratedDocument<Submission>;
@@ -15,8 +14,9 @@ export type SubmissionDocument = HydratedDocument<Submission>;
 type TestCaseItem = {
   testCase: TestCase;
   status: StatusTestCaseSubmissionEnum;
-  reason: ReasonTestCaseSubmissionEnum;
   token: string;
+  time?: string;
+  memory?: number;
 };
 
 @Schema({ timestamps: true })
@@ -63,12 +63,13 @@ export class Submission {
       {
         testCase: { type: MongooseSchema.Types.ObjectId, ref: TestCase.name },
         status: {
-          type: String,
+          type: Number,
           enum: StatusTestCaseSubmissionEnum,
-          default: StatusTestCaseSubmissionEnum.PENDING,
+          default: StatusTestCaseSubmissionEnum.InQueue,
         },
-        reason: { type: Number, enum: ReasonTestCaseSubmissionEnum },
         token: { type: String, required: true },
+        time: { type: String, required: false },
+        memory: { type: Number, required: false },
         _id: false,
       },
     ],
@@ -84,8 +85,8 @@ export class Submission {
   isTest: boolean;
 
   @Prop({
-    type: String,
-    default: StatusSubmissionEnum.IN_QUEUE,
+    type: Number,
+    default: StatusSubmissionEnum.InQueue,
     enum: StatusSubmissionEnum,
   })
   status: StatusSubmissionEnum;

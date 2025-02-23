@@ -1,8 +1,16 @@
-import { IsBoolean, IsMongoId, IsNumber, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsMongoId,
+  IsNumber,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
-class Language {
+export class Language {
   @IsNumber()
+  @Type(() => Number)
   id: number;
 
   @IsString()
@@ -18,6 +26,7 @@ export class CreateSubmissionReqDto {
   @IsMongoId()
   contestId: string;
 
+  @ValidateNested()
   @Type(() => Language)
   language: Language;
 
@@ -25,5 +34,6 @@ export class CreateSubmissionReqDto {
   code: string;
 
   @IsBoolean()
+  @IsOptional()
   isTest: boolean;
 }

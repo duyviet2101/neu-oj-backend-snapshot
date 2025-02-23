@@ -1,6 +1,7 @@
 import { Exclude, Expose, Type } from 'class-transformer';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
+import { ValidateNested } from 'class-validator';
 
 export class SignUp {
   @Expose()
@@ -43,12 +44,14 @@ export class ContestResDto {
   @Expose()
   slug: string;
 
-  @Expose()
   @Type(() => UserResDto)
+  @Expose()
+  @ValidateNested()
   createdBy: UserResDto;
 
-  @Expose()
   @Type(() => UserResDto)
+  @Expose()
+  @ValidateNested()
   updatedBy: UserResDto;
 
   @Expose()

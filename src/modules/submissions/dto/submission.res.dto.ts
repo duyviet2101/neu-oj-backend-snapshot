@@ -1,10 +1,7 @@
 import { Exclude, Expose, Type } from 'class-transformer';
+import { StatusTestCaseSubmissionEnum } from '@/constants/entity.enum.constant';
+import { IsEnum, ValidateNested } from 'class-validator';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
-import {
-  ReasonTestCaseSubmissionEnum,
-  StatusTestCaseSubmissionEnum,
-} from '@/constants/entity.enum.constant';
-import { IsEnum } from 'class-validator';
 
 @Exclude()
 class TestCase {
@@ -13,6 +10,9 @@ class TestCase {
 
   @Expose()
   index: number;
+
+  @Expose()
+  status: number;
 }
 
 @Exclude()
@@ -26,15 +26,20 @@ class TestCaseItem {
   status: StatusTestCaseSubmissionEnum;
 
   @Expose()
-  @IsEnum(ReasonTestCaseSubmissionEnum)
-  reason: ReasonTestCaseSubmissionEnum;
+  token: string;
 
   @Expose()
-  token: string;
+  time?: string;
+
+  @Expose()
+  memory?: number;
 }
 
 @Exclude()
 export class SubmissionResDto {
+  @Expose()
+  _id: string;
+
   @Expose()
   problem: string;
 
@@ -42,6 +47,7 @@ export class SubmissionResDto {
   contest: string;
 
   @Expose()
+  @ValidateNested()
   @Type(() => UserResDto)
   user: UserResDto;
 
@@ -53,6 +59,7 @@ export class SubmissionResDto {
 
   @Type(() => TestCaseItem)
   @Expose()
+  @ValidateNested({ each: true })
   testCases: TestCaseItem[];
 
   @Expose()

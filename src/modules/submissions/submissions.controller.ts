@@ -1,15 +1,32 @@
-import { Body, Controller, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { SubmissionsService } from '@/modules/submissions/submissions.service';
 import { RunCodeReqDto } from '@/modules/submissions/dto/run-code.req.dto';
-import { RunCodeResDto } from '@/modules/submissions/dto/run-code.res.dto';
+import { RunCodeAsyncResDto } from '@/modules/submissions/dto/run-code-async.res.dto';
 import { Public } from '@/decorators/public.decorator';
+import {
+  CreateSubmissionReqDto,
+  Language,
+} from '@/modules/submissions/dto/create-submission.req.dto';
+import { CurrentUser } from '@/decorators/current-user.decorator';
+import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
+import { SubmissionResDto } from '@/modules/submissions/dto/submission.res.dto';
+import { ListSubmissionUserReqDto } from '@/modules/submissions/dto/list-submission-user.req.dto';
+import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 
 @Controller('submissions')
 export class SubmissionsController {
   constructor(private readonly submissionsService: SubmissionsService) {}
 
+  @Get('')
+  async getSubmissionsUser(
+    @Query() dto: ListSubmissionUserReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<OffsetPaginatedDto<SubmissionResDto>> {
+    return this.submissionsService.getSubmissionsUser(dto, userToken.id);
+  }
+
   @Post('run-code')
-  async runCode(@Body() dto: RunCodeReqDto): Promise<RunCodeResDto> {
+  async runCode(@Body() dto: RunCodeReqDto): Promise<RunCodeAsyncResDto> {
     return this.submissionsService.runCode(dto);
   }
 
@@ -17,5 +34,31 @@ export class SubmissionsController {
   @Put('callback-run-code')
   async callbackRunCode(@Body() dto: any): Promise<void> {
     return this.submissionsService.callbackRunCode(dto);
+  }
+
+  @Get('languages')
+  async getLanguages(): Promise<Language[]> {
+    return this.submissionsService.getLanguages();
+  }
+
+  @Post()
+  async createSubmission(
+    @Body() dto: CreateSubmissionReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<SubmissionResDto> {
+    return this.submissionsService.createSubmission(dto, userToken.id);
+  }
+
+  @Get('run-code/:token')
+  async getResultRunCode(@Param('token') token: string) {
+    return this.submissionsService.getResultRunCode(token);
+  }
+
+  @Get(':id')
+  async getSubmission(
+    @Param('id') submissionId: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<SubmissionResDto> {
+    return this.submissionsService.getSubmission(submissionId, userToken.id);
   }
 }

@@ -5,7 +5,7 @@ import {
   StatusProblemEnum,
 } from '@/constants/entity.enum.constant';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
-import { IsEnum } from 'class-validator';
+import { IsEnum, ValidateNested } from 'class-validator';
 import { TestCaseResDto } from '@/modules/test-cases/dto/test-case.res.dto';
 
 export class SharedWithDto {
@@ -37,12 +37,14 @@ export class ProblemResDto {
   constraints: string;
 
   @Expose()
+  @ValidateNested()
   multipleFiles: { status: boolean; language: string };
 
   @Expose()
   note: string;
 
   @Expose()
+  @ValidateNested()
   tags: TagDocument[];
 
   @Expose()
@@ -56,6 +58,7 @@ export class ProblemResDto {
 
   @Expose()
   @Type(() => SharedWithDto)
+  @ValidateNested()
   sharedWith: SharedWithDto[];
 
   @Expose()
@@ -66,6 +69,7 @@ export class ProblemResDto {
 
   @Expose()
   @Type(() => UserResDto)
+  @ValidateNested()
   createdBy: UserResDto;
 
   @Expose()
@@ -73,12 +77,14 @@ export class ProblemResDto {
 
   @Expose()
   @Type(() => UserResDto)
+  @ValidateNested()
   updatedBy: UserResDto;
 
   @Expose()
   updatedAt?: Date;
 
   @Expose()
+  @ValidateNested({ each: true })
   @Type(() => TestCaseResDto)
   samples?: TestCaseResDto[];
 }
