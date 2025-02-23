@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Submission } from '@/schemas/submission.schema';
-import { Model } from 'mongoose';
+import { FilterQuery, Model } from 'mongoose';
 import { RunCodeReqDto } from '@/modules/submissions/dto/run-code.req.dto';
 import { RunCodeAsyncResDto } from '@/modules/submissions/dto/run-code-async.res.dto';
 import { HttpService } from '@nestjs/axios';
@@ -92,12 +92,12 @@ export class SubmissionsService {
     dto: CreateSubmissionReqDto,
     userId: string,
   ): Promise<SubmissionResDto> {
-    const testCases = await this.testCaseModel
-      .find({
-        problem: dto.problemId,
-        isSample: !!dto.isTest,
-      })
-      .lean();
+    const filter: FilterQuery<TestCase> = { problem: dto.problemId };
+    if (!!dto.isTest) {
+      filter.isSample = true;
+    }
+
+    const testCases = await this.testCaseModel.find(filter).lean();
 
     if (testCases.length <= 0)
       throw new ValidationException(ErrorCode.TEST_CASE_NOT_FOUND);
