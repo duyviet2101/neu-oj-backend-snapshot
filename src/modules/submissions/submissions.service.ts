@@ -99,9 +99,6 @@ export class SubmissionsService {
 
     const testCases = await this.testCaseModel.find(filter).lean();
 
-    if (testCases.length <= 0)
-      throw new ValidationException(ErrorCode.TEST_CASE_NOT_FOUND);
-
     const tokens = {};
     for (const testCase of testCases) {
       const res: RunCodeAsyncResDto = await this.runCode({
@@ -131,6 +128,10 @@ export class SubmissionsService {
         status: StatusTestCaseSubmissionEnum.InQueue,
         token: tokens[item._id.toString()],
       })),
+      status:
+        testCases.length > 0
+          ? StatusSubmissionEnum.InQueue
+          : StatusSubmissionEnum.Accepted,
     });
 
     await submission.save();
