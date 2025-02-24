@@ -395,16 +395,20 @@ export class ContestsService {
 
       const problemGroup: { [key: string]: any[] } = submissions.reduce(
         (acc, submission) => {
-          if (!acc[submission.problem.toString()]) {
-            acc[submission.problem.toString()] = [];
+          const problemId = submission.problem.toString();
+          if (!acc[problemId]) {
+            acc[problemId] = [];
           }
-          acc[submission.problem.toString()].push(submission);
+          acc[problemId].push(submission);
           return acc;
         },
-        {},
+        {} as { [key: string]: any[] },
       );
 
       for (const [problemId, submissions] of Object.entries(problemGroup)) {
+        if (!problems[problemId]) {
+          continue;
+        }
         item[problemId] = {
           _id: problemId,
           name: problems[problemId].name,
