@@ -58,3 +58,9 @@ export enum AccountStatusEnum {
   ACTIVE = 'active',
   INACTIVE = 'inactive',
 }
+
+export enum TypeTestCaseSubmission {
+  DEFAULT = 'default',
+  CUSTOM_INPUT = 'custom_input',
+  DEFINED = 'defined',
+}

@@ -49,6 +49,14 @@ export class SubmissionsController {
     return this.submissionsService.createSubmission(dto, userToken.id);
   }
 
+  @Post('test')
+  async createTestSubmission(
+    @Body() dto: CreateSubmissionReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.submissionsService.createTestSubmission(dto, userToken.id);
+  }
+
   @Get('run-code/:token')
   async getResultRunCode(@Param('token') token: string) {
     return this.submissionsService.getResultRunCode(token);

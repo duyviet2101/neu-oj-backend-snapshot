@@ -16,7 +16,7 @@ export class RunCodeReqDto {
   language_id: number;
 
   @IsString()
-  stdin: string;
+  stdin?: string;
 
   @IsString()
   @IsOptional()

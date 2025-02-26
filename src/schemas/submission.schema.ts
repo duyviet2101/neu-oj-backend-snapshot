@@ -7,6 +7,7 @@ import { TestCase } from '@/schemas/test-case.schema';
 import {
   StatusTestCaseSubmissionEnum,
   StatusSubmissionEnum,
+  TypeTestCaseSubmission,
 } from '@/constants/entity.enum.constant';
 
 export type SubmissionDocument = HydratedDocument<Submission>;
@@ -17,6 +18,7 @@ type TestCaseItem = {
   token: string;
   time?: string;
   memory?: number;
+  type: TypeTestCaseSubmission;
 };
 
 @Schema({ timestamps: true })
@@ -70,6 +72,12 @@ export class Submission {
         token: { type: String, required: true },
         time: { type: String, required: false },
         memory: { type: Number, required: false },
+        isDefault: { type: Boolean, required: false },
+        type: {
+          type: String,
+          enum: TypeTestCaseSubmission,
+          default: TypeTestCaseSubmission.DEFINED,
+        },
         _id: false,
       },
     ],

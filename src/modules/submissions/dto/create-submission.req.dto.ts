@@ -36,4 +36,12 @@ export class CreateSubmissionReqDto {
   @IsBoolean()
   @IsOptional()
   isTest: boolean;
+
+  @IsString()
+  @IsOptional()
+  customInput?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  isCustomInput?: boolean;
 }

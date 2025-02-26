@@ -166,6 +166,7 @@ export class ContestsService {
             contest: id,
             problem: problem._id,
             user: userId,
+            isTest: false,
           },
           {},
           { autopopulate: false },
@@ -391,6 +392,7 @@ export class ContestsService {
       const submissions = await this.submissionModel.find({
         contest: contest._id,
         user: item._id,
+        isTest: false,
       });
 
       const problemGroup: { [key: string]: any[] } = submissions.reduce(

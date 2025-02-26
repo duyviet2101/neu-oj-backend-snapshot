@@ -14,28 +14,37 @@ class StatusRunCodeRes {
 @Exclude()
 export class RunCodeSyncResDto {
   @Expose()
-  'stdout': string | null;
+  'stdout'?: string | null;
 
   @Expose()
-  'time': string;
+  'time'?: string;
 
   @Expose()
-  'memory': number;
+  'memory'?: number;
 
   @Expose()
-  'stderr': string | null;
+  'stderr'?: string | null;
 
   @Expose()
   'token': string;
 
   @Expose()
-  'compile_output': string | null;
+  'compile_output'?: string | null;
 
   @Expose()
-  'message': string | null;
+  'message'?: string | null;
 
   @Expose()
   @Type(() => StatusRunCodeRes)
   @ValidateNested()
-  'status': StatusRunCodeRes;
+  'status'?: StatusRunCodeRes;
+
+  @Expose()
+  'stdin'?: string | null;
+
+  @Expose()
+  'expected_output'?: string | null;
+
+  @Expose()
+  index?: number | null;
 }
