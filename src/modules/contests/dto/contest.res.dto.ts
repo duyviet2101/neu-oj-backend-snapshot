@@ -2,6 +2,7 @@ import { Exclude, Expose, Type } from 'class-transformer';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 import { ValidateNested } from 'class-validator';
+import { RoleShareContestEnum } from '@/constants/entity.enum.constant';
 
 export class SignUp {
   @Expose()
@@ -19,6 +20,15 @@ export class Problems {
 
   @Expose()
   maxScore: number;
+}
+
+class SharedWith {
+  @Expose()
+  @Type(() => UserResDto)
+  user: UserResDto;
+
+  @Expose()
+  role: RoleShareContestEnum;
 }
 
 @Exclude()
@@ -67,4 +77,7 @@ export class ContestResDto {
 
   @Expose()
   isSignedUp?: boolean;
+
+  @Expose()
+  sharedWith: SharedWith[];
 }

@@ -23,6 +23,7 @@ import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-cont
 import { TestCase } from '@/schemas/test-case.schema';
 import { Submission } from '@/schemas/submission.schema';
 import _ from 'lodash';
+import { AddModSharedReqDto } from '@/modules/contests/dto/add-mod-shared.req.dto';
 
 @Injectable()
 export class ContestsService {
@@ -39,6 +40,8 @@ export class ContestsService {
     userId: string,
     role: RoleShareContestEnum | 'OWNER',
   ): Promise<HydratedDocument<Contest>> {
+    contestId = convertSlugToId(contestId);
+
     const contest = await this.contestModel.findById(contestId);
     if (!contest) {
       throw new ValidationException(ErrorCode.CONTEST_NOT_FOUND);
@@ -299,6 +302,7 @@ export class ContestsService {
             maxScore: dto.maxScore,
           },
         },
+        updatedBy: userId,
       },
       {
         new: true,
@@ -343,6 +347,107 @@ export class ContestsService {
             problem: problemId,
           },
         },
+        updatedBy: userId,
+      },
+      {
+        new: true,
+      },
+    );
+
+    return plainToInstance(
+      ContestResDto,
+      res.toJSON({ flattenObjectIds: true }),
+      { enableCircularCheck: true },
+    );
+  }
+
+  async addModerators(
+    contestSlug: string,
+    dto: AddModSharedReqDto,
+    updaterId: string,
+  ) {
+    const contest = await this.checkAuthorizedUser(
+      convertSlugToId(contestSlug),
+      updaterId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    if (dto.userId === contest.createdBy._id.toString()) {
+      return plainToInstance(
+        ContestResDto,
+        contest.toJSON({ flattenObjectIds: true }),
+        { enableCircularCheck: true },
+      );
+    }
+
+    const existingUser = contest.sharedWith.find(
+      (item) => item.user._id.toString() === dto.userId,
+    );
+
+    if (existingUser) {
+      existingUser.role = dto.role;
+      const res = await this.contestModel.findOneAndUpdate(
+        { _id: convertSlugToId(contestSlug) },
+        {
+          $set: {
+            'sharedWith.$[elem].role': dto.role,
+          },
+          updatedBy: updaterId,
+        },
+        {
+          arrayFilters: [{ 'elem.user': dto.userId }],
+          new: true,
+        },
+      );
+
+      return plainToInstance(
+        ContestResDto,
+        res.toJSON({ flattenObjectIds: true }),
+        { enableCircularCheck: true },
+      );
+    } else {
+      const res = await this.contestModel.findOneAndUpdate(
+        {
+          _id: convertSlugToId(contestSlug),
+        },
+        {
+          $push: {
+            sharedWith: {
+              user: dto.userId,
+              role: dto.role,
+            },
+          },
+          updatedBy: updaterId,
+        },
+        {
+          new: true,
+        },
+      );
+
+      return plainToInstance(
+        ContestResDto,
+        res.toJSON({ flattenObjectIds: true }),
+        { enableCircularCheck: true },
+      );
+    }
+  }
+
+  async removeModerator(contestSlug: string, userId: string, modId: string) {
+    const contestId = convertSlugToId(contestSlug);
+
+    await this.checkAuthorizedUser(contestId, userId, 'OWNER');
+
+    const res = await this.contestModel.findOneAndUpdate(
+      {
+        _id: contestId,
+      },
+      {
+        $pull: {
+          sharedWith: {
+            user: modId,
+          },
+        },
+        updatedBy: userId,
       },
       {
         new: true,

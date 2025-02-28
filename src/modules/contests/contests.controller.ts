@@ -17,6 +17,7 @@ import { ListContestReqDto } from '@/modules/contests/dto/list-contest.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { UpdateContestReqDto } from '@/modules/contests/dto/update-contest.req.dto';
 import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
+import { AddModSharedReqDto } from '@/modules/contests/dto/add-mod-shared.req.dto';
 
 @Controller('contests')
 export class ContestsController {
@@ -83,6 +84,24 @@ export class ContestsController {
       problemId,
       userToken.id,
     );
+  }
+
+  @Post(':slug/moderators')
+  async addModerator(
+    @Param('slug') slug: string,
+    @Body() dto: AddModSharedReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.contestsService.addModerators(slug, dto, userToken.id);
+  }
+
+  @Delete(':slug/moderators/:modId')
+  async removeModerator(
+    @Param('slug') slug: string,
+    @Param('modId') modId: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.contestsService.removeModerator(slug, userToken.id, modId);
   }
 
   @Post(':slug/sign-up')

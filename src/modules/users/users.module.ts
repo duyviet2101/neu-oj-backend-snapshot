@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from '@/schemas/user.schema';
 import { UsersService } from './users.service';
+import { UsersController } from './users.controller';
 
 @Global()
 @Module({
@@ -10,5 +11,6 @@ import { UsersService } from './users.service';
   ],
   exports: [MongooseModule, UsersService],
   providers: [UsersService],
+  controllers: [UsersController],
 })
 export class UsersModule {}

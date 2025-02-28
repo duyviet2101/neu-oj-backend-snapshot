@@ -40,6 +40,8 @@ export class User {
 
 export const UserSchema = SchemaFactory.createForClass(User);
 
+UserSchema.index({ name: 'text', email: 'text' });
+
 UserSchema.pre<UserDocument>('save', async function (next) {
   if (this.isModified('password')) {
     this.password = await hashPassword(this.password);
