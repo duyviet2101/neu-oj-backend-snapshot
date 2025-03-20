@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Problem } from '@/schemas/problem.schema';
-import { FilterQuery, HydratedDocument, Model } from 'mongoose';
+import { FilterQuery, HydratedDocument, Model, Types } from 'mongoose';
 import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.dto';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
@@ -21,7 +21,7 @@ import { TestCasesService } from '@/modules/test-cases/test-cases.service';
 import { ListTestCasesReqDto } from '@/modules/test-cases/dto/list-test-cases.req.dto';
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { UpdateTestCaseReqDto } from '@/modules/test-cases/dto/update-test-case.req.dto';
-
+import { ensureObjectId } from '@/helpers/ensureObjectId';
 const PERMISSION_CACHE_TTL = 60 * 1000; // 1 minute cache
 
 @Injectable()
@@ -63,7 +63,11 @@ export class ProblemsService {
     try {
       // Use aggregation for efficient permission checking
       const aggregation = await this.problemModel.aggregate([
-        { $match: { _id: convertSlugToId(problemId) } },
+        {
+          $match: {
+            _id: ensureObjectId(convertSlugToId(problemId)),
+          },
+        },
         {
           $project: {
             _id: 1,

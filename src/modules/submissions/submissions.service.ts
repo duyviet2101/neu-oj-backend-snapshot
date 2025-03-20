@@ -25,6 +25,7 @@ import { decodeBase64, encodeBase64 } from '@/helpers/base64Funcs';
 import { ListSubmissionUserReqDto } from '@/modules/submissions/dto/list-submission-user.req.dto';
 import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
+import { ensureObjectId } from '@/helpers/ensureObjectId';
 
 @Injectable()
 export class SubmissionsService {
@@ -372,13 +373,17 @@ export class SubmissionsService {
     userId: string,
   ): Promise<OffsetPaginatedDto<SubmissionResDto>> {
     const filter = {
-      contest: dto.contestId,
-      problem: dto.problemId,
-      user: userId,
+      contest: ensureObjectId(dto.contestId) || undefined,
+      problem: ensureObjectId(dto.problemId) || undefined,
+      user: ensureObjectId(userId) || undefined,
       isTest: false,
     };
 
-    // Use aggregation for better performance
+    // Remove undefined fields
+    Object.keys(filter).forEach(
+      (key) => filter[key] === undefined && delete filter[key],
+    );
+
     const [submissions, countResult] = await Promise.all([
       this.submissionModel.aggregate([
         { $match: filter },
