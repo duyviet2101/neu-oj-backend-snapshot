@@ -14,6 +14,7 @@ import { TestCasesModule } from './modules/test-cases/test-cases.module';
 import { ContestsModule } from './modules/contests/contests.module';
 import { SubmissionsModule } from './modules/submissions/submissions.module';
 import loggerFactory from '@/utils/logger-factory';
+import { CacheModule } from '@nestjs/cache-manager';
 
 @Module({
   imports: [
@@ -52,6 +53,9 @@ import loggerFactory from '@/utils/logger-factory';
     TestCasesModule,
     ContestsModule,
     SubmissionsModule,
+    CacheModule.register({
+      isGlobal: true,
+    }),
   ],
 })
 export class AppModule {}
