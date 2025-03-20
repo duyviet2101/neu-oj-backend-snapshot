@@ -26,6 +26,7 @@ export class UsersService {
       .findOne({
         email,
       })
+      .select(this.defaultUserProjection)
       .lean();
   }
 
@@ -33,34 +34,40 @@ export class UsersService {
     if (!Types.ObjectId.isValid(id)) {
       return undefined;
     }
-    return this.userModel.findById(id).lean();
+    return this.userModel
+      .findById(id)
+      .select(this.defaultUserProjection)
+      .lean();
   }
 
   async findMany(dto: ListUserReqDto): Promise<OffsetPaginatedDto<UserResDto>> {
-    const filter: FilterQuery<User> = {};
-    const isEmail = this.isEmail(dto.q);
-
-    if (dto.q && isEmail) {
-      filter.email = dto.q;
-    } else if (dto.q) {
-      filter.$text = { $search: dto.q };
-    }
-
     try {
-      // Use aggregation pipeline for more efficient query
       const pipeline = [];
+      const isEmail = this.isEmail(dto.q);
 
-      // Match stage
-      pipeline.push({ $match: filter });
+      // Text search must be first stage if using $text
+      if (dto.q && isEmail) {
+        pipeline.push({ $match: { email: dto.q } });
+      } else if (dto.q) {
+        pipeline.push({
+          $match: { $text: { $search: dto.q } },
+        });
 
-      // Sorting stage
-      if (dto.q && !isEmail) {
-        pipeline.push({ $sort: { score: { $meta: 'textScore' } } });
+        // Add textScore for sorting
+        pipeline.push({
+          $addFields: {
+            searchScore: { $meta: 'textScore' },
+          },
+        });
+
+        // Sort by text score
+        pipeline.push({ $sort: { searchScore: -1 } });
       } else {
+        // Default sorting if no search
         pipeline.push({ $sort: { createdAt: -1 } });
       }
 
-      // Count total before pagination (in same query for efficiency)
+      // Rest of the pipeline stays the same
       pipeline.push({
         $facet: {
           metadata: [{ $count: 'total' }],
@@ -73,12 +80,10 @@ export class UsersService {
       });
 
       const [result] = await this.userModel.aggregate(pipeline);
-
       const total = result.metadata[0]?.total || 0;
       const users = result.data;
 
       const metaDto = new OffsetPaginationDto(total, dto);
-
       return new OffsetPaginatedDto(
         plainToInstance(UserResDto, users as any[], {
           enableCircularCheck: true,
@@ -87,7 +92,6 @@ export class UsersService {
       );
     } catch (error) {
       this.logger.error(`Error finding users: ${error.message}`, error.stack);
-      // Return empty result instead of crashing
       const metaDto = new OffsetPaginationDto(0, dto);
       return new OffsetPaginatedDto([], metaDto);
     }
