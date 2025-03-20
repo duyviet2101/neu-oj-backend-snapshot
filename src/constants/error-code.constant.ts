@@ -18,6 +18,8 @@ export enum ErrorCode {
   USER_ALREADY_SHARED = 'user_already_shared',
   CANNOT_REMOVE_OWNER = 'cannot_remove_owner',
 
+  TAG_ALREADY_EXISTS = 'tag_already_exists',
+  TAG_NOT_FOUND = 'tag_not_found',
   // Error
   E001 = 'user_error_username_or_email_exists',
   E002 = 'user_error_not_found',

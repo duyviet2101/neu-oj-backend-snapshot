@@ -19,6 +19,9 @@ import { JwtService } from '@nestjs/jwt';
 import { RefreshReqDto } from '@/modules/auth/dto/refresh.req.dto';
 import { JwtRefreshPayloadType } from '@/modules/auth/types/jwt-refresh-payload.type';
 import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
+import { Inject } from '@nestjs/common';
 
 type Token = Branded<
   {
@@ -31,10 +34,14 @@ type Token = Branded<
 
 @Injectable()
 export class AuthService {
+  private readonly TOKEN_CACHE_PREFIX = 'token:';
+  private readonly TOKEN_CACHE_TTL = 60 * 5; // 5 minutes in seconds
+
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<User>,
     private readonly configService: ConfigService<AllConfigType>,
     private readonly jwtService: JwtService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {}
 
   async login(dto: LoginReqDto): Promise<LoginResDto> {
@@ -56,9 +63,8 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
-    const token = await this.createToken({
-      id: user._id.toString(),
-    });
+    const userId = user._id.toString();
+    const token = await this.getOrCreateToken(userId);
 
     return plainToInstance(
       LoginResDto,
@@ -83,6 +89,7 @@ export class AuthService {
       throw new ValidationException(ErrorCode.E003);
     }
 
+    // Using a session would be better for transactions
     const user = new this.userModel({
       email,
       password,
@@ -91,9 +98,8 @@ export class AuthService {
 
     await user.save();
 
-    const token = await this.createToken({
-      id: user._id.toString(),
-    });
+    const userId = user._id.toString();
+    const token = await this.getOrCreateToken(userId);
 
     return plainToInstance(
       RegisterResDto,
@@ -116,9 +122,11 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
-    const token = await this.createToken({
-      id: user._id.toString(),
-    });
+    // Invalidate old token in cache
+    await this.invalidateToken(id);
+
+    // Generate new token
+    const token = await this.getOrCreateToken(id);
 
     return plainToInstance(
       LoginResDto,
@@ -154,6 +162,38 @@ export class AuthService {
     }
   }
 
+  /**
+   * Get token from cache or create a new one
+   */
+  private async getOrCreateToken(userId: string): Promise<Token> {
+    const cacheKey = `${this.TOKEN_CACHE_PREFIX}${userId}`;
+
+    // Try to get from cache first
+    const cachedToken = await this.cacheManager.get<Token>(cacheKey);
+    if (cachedToken) {
+      return cachedToken;
+    }
+
+    // Create new token if not in cache
+    const token = await this.createToken({ id: userId });
+
+    // Store in cache
+    await this.cacheManager.set(cacheKey, token, this.TOKEN_CACHE_TTL);
+
+    return token;
+  }
+
+  /**
+   * Invalidate user token in cache
+   */
+  async invalidateToken(userId: string): Promise<void> {
+    const cacheKey = `${this.TOKEN_CACHE_PREFIX}${userId}`;
+    await this.cacheManager.del(cacheKey);
+  }
+
+  /**
+   * Create new JWT tokens
+   */
   private async createToken(data: { id: string }): Promise<Token> {
     const tokenExpiresIn = this.configService.getOrThrow('auth.expires', {
       infer: true,

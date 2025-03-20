@@ -22,7 +22,6 @@ import { ProblemsService } from '@/modules/problems/problems.service';
 import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
 import { TestCase } from '@/schemas/test-case.schema';
 import { Submission } from '@/schemas/submission.schema';
-import _ from 'lodash';
 import { AddModSharedReqDto } from '@/modules/contests/dto/add-mod-shared.req.dto';
 
 @Injectable()
@@ -468,6 +467,10 @@ export class ContestsService {
       RoleShareContestEnum.EDIT,
     );
 
+    // Extract problem IDs for later use
+    const problemIds = contest.problems.map((item) => item.problem._id);
+
+    // Build map of problem info for the response
     const problems = contest.problems.reduce(
       (acc, item) => {
         const problem = item.problem;
@@ -482,66 +485,142 @@ export class ContestsService {
       {} as { [key: string]: { _id: string; name: string; slug: string } },
     );
 
-    const signUps = contest.signUps.map((item) => item.user);
+    // Extract user IDs from signups
+    const userIds = contest.signUps.map((item) => item.user._id);
 
-    const leaderboard: any[] = signUps
-      .map((user) => ({
-        _id: user._id.toString(),
-        email: user.email,
-        name: user.name,
-        avatar: user.avatar,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    if (userIds.length === 0) {
+      return { data: [] };
+    }
 
-    for (const item of leaderboard) {
-      const submissions = await this.submissionModel.find({
-        contest: contest._id,
-        user: item._id,
-        isTest: false,
+    // Use aggregation to efficiently query all submissions for contest participants at once
+    const submissionsAggregation = await this.submissionModel.aggregate([
+      {
+        $match: {
+          contest: contest._id,
+          user: { $in: userIds },
+          isTest: false,
+        },
+      },
+      {
+        $sort: { createdAt: -1 }, // Sort by createdAt descending for each submission
+      },
+      {
+        $group: {
+          _id: {
+            userId: '$user',
+            problemId: '$problem',
+          },
+          submissions: {
+            $push: {
+              _id: '$_id',
+              status: '$status',
+              createdAt: '$createdAt',
+            },
+          },
+          isPassed: {
+            $max: {
+              $cond: [
+                { $eq: ['$status', StatusSubmissionEnum.Accepted] },
+                1,
+                0,
+              ],
+            },
+          },
+          firstPassTime: {
+            $min: {
+              $cond: [
+                { $eq: ['$status', StatusSubmissionEnum.Accepted] },
+                '$createdAt',
+                null,
+              ],
+            },
+          },
+          failedCount: {
+            $sum: {
+              $cond: [
+                { $ne: ['$status', StatusSubmissionEnum.Accepted] },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+      {
+        $group: {
+          _id: '$_id.userId',
+          problemResults: {
+            $push: {
+              problemId: '$_id.problemId',
+              submissions: '$submissions',
+              isPassed: { $eq: ['$isPassed', 1] },
+              failedCount: '$failedCount',
+              time: '$firstPassTime',
+            },
+          },
+          solvedCount: {
+            $sum: { $cond: [{ $eq: ['$isPassed', 1] }, 1, 0] },
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: 'users',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'userInfo',
+        },
+      },
+      {
+        $unwind: '$userInfo',
+      },
+      {
+        $project: {
+          _id: 1,
+          email: '$userInfo.email',
+          name: '$userInfo.name',
+          avatar: '$userInfo.avatar',
+          problemResults: 1,
+          solved: '$solvedCount',
+        },
+      },
+      {
+        $sort: { name: 1 }, // Sort by name for consistent ordering
+      },
+    ]);
+
+    // Process aggregation results into the expected format
+    const leaderboard = submissionsAggregation.map((userResult) => {
+      const userData = {
+        _id: userResult._id.toString(),
+        email: userResult.email,
+        name: userResult.name,
+        avatar: userResult.avatar,
+        solved: userResult.solved,
+      };
+
+      // Add problem specific data
+      userResult.problemResults.forEach((probResult) => {
+        const problemId = probResult.problemId.toString();
+        const problemInfo = problems[problemId];
+
+        if (problemInfo) {
+          userData[problemId] = {
+            _id: problemId,
+            name: problemInfo.name,
+            slug: problemInfo.slug,
+            submissions: probResult.submissions,
+            failedCount: probResult.failedCount,
+            isPassed: probResult.isPassed,
+            time: probResult.time,
+          };
+        }
       });
 
-      const problemGroup: { [key: string]: any[] } = submissions.reduce(
-        (acc, submission) => {
-          const problemId = submission.problem.toString();
-          if (!acc[problemId]) {
-            acc[problemId] = [];
-          }
-          acc[problemId].push(submission);
-          return acc;
-        },
-        {} as { [key: string]: any[] },
-      );
-
-      for (const [problemId, submissions] of Object.entries(problemGroup)) {
-        if (!problems[problemId]) {
-          continue;
-        }
-        item[problemId] = {
-          _id: problemId,
-          name: problems[problemId].name,
-          slug: problems[problemId].slug,
-          submissions: submissions
-            .map((submission) =>
-              _.pick(submission, ['_id', 'status', 'createdAt']),
-            )
-            .sort(
-              (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
-            ) as any[],
-          failedCount: submissions.filter(
-            (submission) => submission.status !== StatusSubmissionEnum.Accepted,
-          ).length,
-          isPassed: submissions.some(
-            (submission) => submission.status === StatusSubmissionEnum.Accepted,
-          ),
-          time: submissions.find(
-            (submission) => submission.status === StatusSubmissionEnum.Accepted,
-          )?.createdAt,
-        };
-      }
-
-      for (const problem of Object.values(problems)) {
-        if (!item[problem._id]) {
-          item[problem._id] = {
+      // Add empty placeholder for problems with no submissions
+      Object.values(problems).forEach((problem) => {
+        if (!userData[problem._id]) {
+          userData[problem._id] = {
             _id: problem._id,
             name: problem.name,
             slug: problem.slug,
@@ -550,15 +629,48 @@ export class ContestsService {
             isPassed: false,
           };
         }
-      }
+      });
 
-      item.solved = Object.values(item).filter(
-        (problem: any) => problem?._id && problem?.isPassed,
-      ).length;
-    }
+      return userData;
+    });
+
+    // Add users with no submissions
+    const submittedUserIds = new Set(leaderboard.map((user) => user._id));
+
+    const nonSubmittingUsers = contest.signUps
+      .filter((signup) => !submittedUserIds.has(signup.user._id.toString()))
+      .map((signup) => {
+        const user = signup.user;
+        const userData = {
+          _id: user._id.toString(),
+          email: user.email,
+          name: user.name,
+          avatar: user.avatar,
+          solved: 0,
+        };
+
+        // Add empty placeholders for all problems
+        Object.values(problems).forEach((problem) => {
+          userData[problem._id] = {
+            _id: problem._id,
+            name: problem.name,
+            slug: problem.slug,
+            submissions: [],
+            failedCount: 0,
+            isPassed: false,
+          };
+        });
+
+        return userData;
+      });
+
+    // Combine and sort all users
+    const allUsers = [...leaderboard, ...nonSubmittingUsers].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
 
     return {
-      data: leaderboard,
+      data: allUsers,
     };
   }
 }
