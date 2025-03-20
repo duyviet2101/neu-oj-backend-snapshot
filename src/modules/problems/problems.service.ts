@@ -79,12 +79,12 @@ export class ProblemsService {
             difficulty: 1,
             timeLimit: 1,
             memoryLimit: 1,
-            isCreator: { $eq: ['$createdBy._id', userId] },
+            isCreator: { $eq: ['$createdBy', ensureObjectId(userId)] },
             sharedUsers: {
               $filter: {
-                input: '$sharedWith',
+                input: { $ifNull: ['$sharedWith', []] },
                 as: 'shared',
-                cond: { $eq: ['$$shared.user._id', userId] },
+                cond: { $eq: ['$$shared.user', ensureObjectId(userId)] },
               },
             },
           },
