@@ -487,7 +487,6 @@ export class ContestsService {
 
     // Extract user IDs from signups
     const userIds = contest.signUps.map((item) => item.user._id);
-    console.log(userIds);
 
     if (userIds.length === 0) {
       return { data: [] };
