@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Contest } from '@/schemas/contest.schema';
 import { FilterQuery, HydratedDocument, Model } from 'mongoose';
@@ -23,9 +23,11 @@ import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-cont
 import { TestCase } from '@/schemas/test-case.schema';
 import { Submission } from '@/schemas/submission.schema';
 import { AddModSharedReqDto } from '@/modules/contests/dto/add-mod-shared.req.dto';
+import { withDatabaseRetry } from '@/utils/database-retry';
 
 @Injectable()
 export class ContestsService {
+  private readonly logger: Logger = new Logger(ContestsService.name);
   constructor(
     @InjectModel(Contest.name) private readonly contestModel: Model<Contest>,
     @InjectModel(TestCase.name) private readonly testCaseModel: Model<TestCase>,
@@ -76,18 +78,34 @@ export class ContestsService {
     dto: CreateContestReqDto,
     creatorId: string,
   ): Promise<ContestResDto> {
-    const newProblem = await this.contestModel.create({
-      ...dto,
-      createdBy: creatorId,
-    });
+    try {
+      const newContest = await withDatabaseRetry(
+        () =>
+          this.contestModel.create({
+            ...dto,
+            createdBy: creatorId,
+          }),
+        3,
+        this.logger,
+        'creating contest',
+      );
 
-    const savedProblem = await newProblem.save();
+      const savedContest = await withDatabaseRetry(
+        () => newContest.save(),
+        3,
+        this.logger,
+        'saving contest',
+      );
 
-    return plainToInstance(
-      ContestResDto,
-      savedProblem.toJSON({ flattenObjectIds: true }),
-      { enableCircularCheck: true },
-    );
+      return plainToInstance(
+        ContestResDto,
+        savedContest.toJSON({ flattenObjectIds: true }),
+        { enableCircularCheck: true },
+      );
+    } catch (error) {
+      this.logger.error(`Error in create: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async findMany(
@@ -468,7 +486,7 @@ export class ContestsService {
     );
 
     // Extract problem IDs for later use
-    const problemIds = contest.problems.map((item) => item.problem._id);
+    //const problemIds = contest.problems.map((item) => item.problem._id);
 
     // Build map of problem info for the response
     const problems = contest.problems.reduce(

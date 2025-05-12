@@ -38,7 +38,26 @@ import { CacheModule } from '@nestjs/cache-manager';
           connection.on('connected', () => {
             console.log('Connected to MongoDB');
           });
+          connection.on('disconnected', () => {
+            console.log('MongoDB disconnected');
+          });
+
+          connection.on('reconnected', () => {
+            console.log('MongoDB reconnected');
+          });
+
+          connection.on('error', (err) => {
+            console.error('MongoDB connection error:', err);
+          });
         },
+        connectTimeoutMS: 30000,
+        socketTimeoutMS: 45000,
+        serverSelectionTimeoutMS: 30000,
+        maxPoolSize: 20,
+        minPoolSize: 5,
+        maxIdleTimeMS: 30000,
+        retryWrites: true,
+        retryReads: true,
       }),
     }),
     ProblemsModule,

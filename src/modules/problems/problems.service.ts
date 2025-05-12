@@ -22,6 +22,7 @@ import { ListTestCasesReqDto } from '@/modules/test-cases/dto/list-test-cases.re
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { UpdateTestCaseReqDto } from '@/modules/test-cases/dto/update-test-case.req.dto';
 import { ensureObjectId } from '@/helpers/ensureObjectId';
+import { withDatabaseRetry } from '@/utils/database-retry';
 const PERMISSION_CACHE_TTL = 60 * 1000; // 1 minute cache
 
 @Injectable()
@@ -215,23 +216,37 @@ export class ProblemsService {
    * Find a specific problem by slug or ID
    */
   async findOne(slug: string, userId: string): Promise<ProblemResDto> {
-    const id = convertSlugToId(slug);
+    try {
+      const id = convertSlugToId(slug);
 
-    if (!id) {
-      throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
+      const problem = await withDatabaseRetry(
+        () => this.problemModel.findById(id).exec(),
+        3,
+        this.logger,
+        `finding problem ${id}`,
+      );
+
+      if (!problem) {
+        throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
+      }
+
+      await this.checkAuthorizedUser(
+        problem._id.toString(),
+        userId,
+        RoleShareProblemEnum.VIEW,
+      );
+
+      return plainToInstance(
+        ProblemResDto,
+        problem.toJSON({ flattenObjectIds: true }),
+        {
+          enableCircularCheck: true,
+        },
+      );
+    } catch (error) {
+      this.logger.error(`Error in findOne: ${error.message}`, error.stack);
+      throw error;
     }
-
-    const problem = await this.checkAuthorizedUser(
-      id,
-      userId,
-      RoleShareProblemEnum.VIEW,
-    );
-
-    return plainToInstance(
-      ProblemResDto,
-      problem.toJSON({ flattenObjectIds: true }),
-      { enableCircularCheck: true },
-    );
   }
 
   /**

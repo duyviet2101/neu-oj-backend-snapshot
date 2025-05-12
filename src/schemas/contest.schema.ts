@@ -95,6 +95,11 @@ export class Contest {
   @Prop({
     type: [
       {
+        index: {
+          type: Number,
+          required: true,
+          default: 0,
+        },
         problem: {
           type: MongooseSchema.Types.ObjectId,
           ref: Problem.name,
