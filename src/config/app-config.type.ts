@@ -1,5 +1,6 @@
 export type AppConfig = {
   nodeEnv: string;
+  redisUrl: string;
   port: number;
   debug: boolean;
   logLevel: string;

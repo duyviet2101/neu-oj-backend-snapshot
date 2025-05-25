@@ -15,6 +15,10 @@ import { ContestsModule } from './modules/contests/contests.module';
 import { SubmissionsModule } from './modules/submissions/submissions.module';
 import loggerFactory from '@/utils/logger-factory';
 import { CacheModule } from '@nestjs/cache-manager';
+import { AdministratorContestsModule } from '@/modules/administrator-contests/administrator-contests.module';
+import { AdministratorProblemsModule } from './modules/administrator-problems/administrator-problems.module';
+import { createKeyv } from '@keyv/redis';
+import { CacheableMemory, Keyv } from 'cacheable';
 
 @Module({
   imports: [
@@ -72,9 +76,23 @@ import { CacheModule } from '@nestjs/cache-manager';
     TestCasesModule,
     ContestsModule,
     SubmissionsModule,
-    CacheModule.register({
+    CacheModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (configService: ConfigService) => {
+        return {
+          stores: [
+            createKeyv(configService.getOrThrow('app.redisUrl')),
+            new Keyv({
+              store: new CacheableMemory({ ttl: 60000, lruSize: 5000 }),
+            }),
+          ],
+        };
+      },
       isGlobal: true,
     }),
+    AdministratorContestsModule,
+    AdministratorProblemsModule,
   ],
 })
 export class AppModule {}

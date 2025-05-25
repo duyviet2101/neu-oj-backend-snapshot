@@ -67,6 +67,7 @@ export default registerAs<AppConfig>('app', () => {
     port,
     debug: process.env.APP_DEBUG === 'true',
     corsOrigin: getCorsOrigin(),
+    redisUrl: process.env.REDIS_URL,
     logLevel: process.env.APP_LOG_LEVEL || 'warn',
     logService: process.env.APP_LOG_SERVICE || LogService.CONSOLE,
     judgeApiUrl: process.env.JUDGE_API_URL,
