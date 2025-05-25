@@ -38,6 +38,7 @@ jobs:
           echo "APP_LOG_SERVICE=${{ secrets.APP_LOG_SERVICE }}" >> .env
           echo "JUDGE_API_URL=${{ secrets.JUDGE_API_URL }}" >> .env
           echo "JUDGE_AUTH_TOKEN=${{ secrets.JUDGE_AUTH_TOKEN }}" >> .env
+          echo "REDIS_URL=${{secrets.REDIS_URL}}" >> .env
       - name: Build
         run: yarn build
       - run: pm2 restart neu-oj-backend
