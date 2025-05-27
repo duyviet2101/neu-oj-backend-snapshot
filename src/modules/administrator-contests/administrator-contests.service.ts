@@ -640,9 +640,9 @@ export class AdministratorContestsService {
       });
 
     // Combine and sort all users
-    const allUsers = [...leaderboard, ...nonSubmittingUsers].sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
+    const allUsers = [...leaderboard, ...nonSubmittingUsers]
+      .filter((item) => !!item.name)
+      .sort((a, b) => a.name.localeCompare(b.name));
 
     return {
       data: allUsers,
