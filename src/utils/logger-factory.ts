@@ -72,7 +72,7 @@ async function loggerFactory(
         }
       : undefined,
     customSuccessMessage,
-    customReceivedMessage,
+    // customReceivedMessage,
     customErrorMessage,
     redact: {
       paths: loggingRedactPaths,
