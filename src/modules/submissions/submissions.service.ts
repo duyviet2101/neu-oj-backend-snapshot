@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Submission } from '@/schemas/submission.schema';
 import { FilterQuery, Model, Types } from 'mongoose';
@@ -16,6 +16,7 @@ import { TestCase } from '@/schemas/test-case.schema';
 import { ValidationException } from '@/exceptions/validation.exception';
 import { ErrorCode } from '@/constants/error-code.constant';
 import {
+  RoleShareContestEnum,
   StatusSubmissionEnum,
   StatusTestCaseSubmissionEnum,
   TypeTestCaseSubmission,
@@ -26,6 +27,9 @@ import { ListSubmissionUserReqDto } from '@/modules/submissions/dto/list-submiss
 import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { ensureObjectId } from '@/helpers/ensureObjectId';
+import { AdministratorContestsService } from '@/modules/administrator-contests/administrator-contests.service';
+import convertSlugToId from '@/helpers/convertSlugToId';
+import { ContestsService } from '@/modules/contests/contests.service';
 
 @Injectable()
 export class SubmissionsService {
@@ -42,6 +46,8 @@ export class SubmissionsService {
     private readonly submissionModel: Model<Submission>,
     @InjectModel(TestCase.name) private readonly testCaseModel: Model<TestCase>,
     private readonly httpService: HttpService,
+    private readonly administratorContestsService: AdministratorContestsService,
+    private readonly contestsService: ContestsService,
   ) {}
 
   async runCode(
@@ -239,7 +245,12 @@ export class SubmissionsService {
     dto: CreateSubmissionReqDto,
     userId: string,
   ): Promise<SubmissionResDto> {
-    const { testCases, tokens } = await this.prepareTestCasesForSubmission(dto);
+    await this.contestsService.checkValidContest(dto.contestId);
+
+    const { testCases, tokens } =
+      dto?.isMultipleFiles === false
+        ? await this.prepareTestCasesForSubmission(dto)
+        : { testCases: [], tokens: {} };
 
     const submission = await this.createSubmissionRecord({
       dto,
@@ -247,7 +258,10 @@ export class SubmissionsService {
       testSamples: testCases,
       resultsMap: tokens,
       isTest: false,
-      status: StatusSubmissionEnum.InQueue,
+      status:
+        dto.language.id === 999
+          ? StatusSubmissionEnum.Accepted
+          : StatusSubmissionEnum.InQueue,
     });
 
     await submission.save();
@@ -262,13 +276,14 @@ export class SubmissionsService {
     const filter: FilterQuery<TestCase> = { problem: dto.problemId };
     const testCases: any[] = await this.testCaseModel.find(filter).lean();
     const tokens = {};
+    const [code] = Object.values(dto.answer.files);
 
     if (testCases.length > 0) {
       const runPromises = testCases.map(async (testCase) => {
         const res: RunCodeAsyncResDto = await this.runCode({
           stdin: encodeBase64(testCase.input),
           expected_output: encodeBase64(testCase.output),
-          source_code: encodeBase64(dto.code),
+          source_code: encodeBase64(code),
           language_id: dto.language.id,
           base64_encoded: true,
           wait: false,
@@ -280,7 +295,7 @@ export class SubmissionsService {
       await Promise.allSettled(runPromises);
     } else {
       const res: RunCodeAsyncResDto = await this.runCode({
-        source_code: encodeBase64(dto.code),
+        source_code: encodeBase64(code),
         language_id: dto.language.id,
         base64_encoded: true,
         wait: false,
@@ -353,19 +368,88 @@ export class SubmissionsService {
   ): Promise<SubmissionResDto> {
     await this.updateSubmissionStatus(submissionId);
 
-    const query = { _id: submissionId };
-    // Implement permission checking - uncomment when ready
-    // query['user'] = userId;
+    const submission = await this.submissionModel
+      .findById(submissionId)
+      .populate(['testCases.testCase', 'user', 'problem', 'contest'])
+      .lean();
 
-    const res = await this.submissionModel
-      .findOne(query)
-      .populate(['testCases.testCase']);
+    if (!submission) {
+      throw new ValidationException(ErrorCode.SUBMISSION_NOT_FOUND);
+    }
 
-    if (!res) throw new ValidationException(ErrorCode.SUBMISSION_NOT_FOUND);
+    if (submission.user._id.toString() === userId) {
+      return plainToInstance(SubmissionResDto, submission, {
+        enableCircularCheck: true,
+      });
+    }
 
-    return plainToInstance(SubmissionResDto, res, {
-      enableCircularCheck: true,
-    });
+    if (submission.contest) {
+      try {
+        await this.administratorContestsService.checkAuthorizedUser(
+          submission.contest._id.toString(),
+          userId,
+          RoleShareContestEnum.EDIT,
+        );
+        return plainToInstance(SubmissionResDto, submission, {
+          enableCircularCheck: true,
+        });
+      } catch {
+        // If not authorized for EDIT, try OWNER
+        try {
+          await this.administratorContestsService.checkAuthorizedUser(
+            submission.contest._id.toString(),
+            userId,
+            'OWNER',
+          );
+          return plainToInstance(SubmissionResDto, submission, {
+            enableCircularCheck: true,
+          });
+        } catch {
+          this.logger.warn(
+            `User ${userId} not authorized for contest ${submission.contest._id.toString()} as EDIT or OWNER.`,
+          );
+          throw new ForbiddenException();
+        }
+      }
+    }
+
+    // If no contest or user is not owner of submission and not contest admin
+    this.logger.warn(
+      `User ${userId} is not the owner of submission ${submissionId} and no contest permissions apply.`,
+    );
+    throw new ForbiddenException();
+  }
+
+  async getLatestUserSubmissionInContestProblem(
+    userId: string,
+    problemSlug: string,
+    contestSlug: string,
+  ): Promise<SubmissionResDto | null> {
+    const problemObjectId = ensureObjectId(convertSlugToId(problemSlug));
+    const contestObjectId = ensureObjectId(convertSlugToId(contestSlug));
+    const userObjectId = ensureObjectId(userId);
+
+    if (!problemObjectId || !contestObjectId || !userObjectId) {
+      return null;
+    }
+
+    const latestSubmission = await this.submissionModel
+      .findOne({
+        user: userObjectId,
+        problem: problemObjectId,
+        contest: contestObjectId,
+        isTest: false,
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (!latestSubmission) {
+      return null;
+    }
+
+    // Update status and return the full DTO
+    // The updateSubmissionStatus method already handles fetching, populating, and returning SubmissionResDto
+    return this.updateSubmissionStatus(latestSubmission._id.toString(), userId);
   }
 
   async getSubmissionsUser(

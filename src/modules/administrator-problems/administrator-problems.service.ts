@@ -29,6 +29,7 @@ import { TestCaseResDto } from '@/modules/test-cases/dto/test-case.res.dto';
 import { ListTestCasesReqDto } from '@/modules/test-cases/dto/list-test-cases.req.dto';
 import { UpdateTestCaseReqDto } from '@/modules/test-cases/dto/update-test-case.req.dto';
 import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.dto';
+import { LANGUAGE_MAP } from '@/constants/language.constant';
 
 @Injectable()
 export class AdministratorProblemsService {
@@ -244,8 +245,18 @@ export class AdministratorProblemsService {
     creatorId: string,
   ): Promise<ProblemResDto> {
     try {
+      let languages: { id: number }[];
+      if (!dto?.languages || dto?.languages.length === 0) {
+        languages = Object.values(LANGUAGE_MAP).map((item) => ({
+          id: item.id,
+        }));
+      } else {
+        languages = dto.languages;
+      }
+
       const newProblem = new this.problemModel({
         ...dto,
+        languages,
         createdBy: creatorId,
       });
 

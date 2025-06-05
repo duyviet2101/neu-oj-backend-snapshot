@@ -15,6 +15,25 @@ type SharedWith = {
   role: RoleShareProblemEnum;
 };
 
+export type FileMap = {
+  [path: string]: string;
+};
+
+export type FileNode = {
+  id: string;
+  name: string;
+  type: 'file' | 'folder';
+  children?: FileNode[];
+};
+
+export type LanguageConfig = {
+  id: number;
+  template?: {
+    structure: FileNode;
+    files: FileMap;
+  };
+};
+
 export type ProblemDocument = HydratedDocument<Problem>;
 
 @Schema({ timestamps: true })
@@ -57,6 +76,30 @@ export class Problem {
     required: false,
   })
   multipleFiles: { status: boolean; languages: LanguageEnum[] };
+
+  @Prop({
+    type: [
+      {
+        id: { type: Number, required: true },
+        template: {
+          type: {
+            structure: {
+              id: { type: String, required: true },
+              name: { type: String, required: true },
+              type: { type: String, enum: ['file', 'folder'], required: true },
+              children: { type: MongooseSchema.Types.Mixed },
+            },
+            files: { type: MongooseSchema.Types.Mixed },
+            _id: false,
+          },
+          required: false,
+        },
+        _id: false,
+      },
+    ],
+    required: true,
+  })
+  languages: LanguageConfig[];
 
   @Prop({
     default: '',
@@ -116,11 +159,6 @@ export class Problem {
     ref: TestCase.name,
   })
   testCases: TestCase[];
-
-  @Prop({
-    required: true,
-  })
-  languages: string[];
 
   @Prop({
     type: MongooseSchema.Types.ObjectId,

@@ -55,7 +55,7 @@ export class AdministratorProblemsController {
     return this.administratorProblemsService.findOne(slug, userId);
   }
 
-  @Post()
+  @Post('')
   async create(
     @Body() dto: CreateProblemReqDto,
     @CurrentUser() userToken: JwtPayloadType,

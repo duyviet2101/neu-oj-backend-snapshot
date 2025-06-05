@@ -9,7 +9,9 @@ describe('AdministratorProblemsService', () => {
       providers: [AdministratorProblemsService],
     }).compile();
 
-    service = module.get<AdministratorProblemsService>(AdministratorProblemsService);
+    service = module.get<AdministratorProblemsService>(
+      AdministratorProblemsService,
+    );
   });
 
   it('should be defined', () => {

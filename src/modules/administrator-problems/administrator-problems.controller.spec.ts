@@ -9,7 +9,9 @@ describe('AdministratorProblemsController', () => {
       controllers: [AdministratorProblemsController],
     }).compile();
 
-    controller = module.get<AdministratorProblemsController>(AdministratorProblemsController);
+    controller = module.get<AdministratorProblemsController>(
+      AdministratorProblemsController,
+    );
   });
 
   it('should be defined', () => {

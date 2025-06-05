@@ -25,7 +25,7 @@ export class AdministratorContestsController {
     private readonly administratorContestService: AdministratorContestsService,
   ) {}
 
-  @Post('create')
+  @Post('')
   async create(
     @Body() dto: CreateContestReqDto,
     @CurrentUser() userToken: JwtPayloadType,
@@ -132,5 +132,13 @@ export class AdministratorContestsController {
     @CurrentUser() userToken: JwtPayloadType,
   ) {
     return this.administratorContestService.getLeaderboard(slug, userToken.id);
+  }
+
+  @Get(':slug/scoreboard')
+  async getScoreboard(
+    @Param('slug') slug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.administratorContestService.getScoreboard(slug, userToken.id);
   }
 }

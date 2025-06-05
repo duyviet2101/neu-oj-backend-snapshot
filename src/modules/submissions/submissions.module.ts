@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { SubmissionsController } from './submissions.controller';
 import { SubmissionsService } from './submissions.service';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -7,6 +7,8 @@ import { HttpModule } from '@nestjs/axios';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AllConfigType } from '@/config/config.type';
 import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
+import { AdministratorContestsModule } from '@/modules/administrator-contests/administrator-contests.module';
+import { ContestsModule } from '@/modules/contests/contests.module';
 
 @Module({
   imports: [
@@ -27,6 +29,8 @@ import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
       }),
     }),
     TestCasesModule,
+    forwardRef(() => AdministratorContestsModule),
+    forwardRef(() => ContestsModule),
   ],
   controllers: [SubmissionsController],
   providers: [SubmissionsService],

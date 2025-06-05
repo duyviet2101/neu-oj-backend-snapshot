@@ -648,4 +648,217 @@ export class AdministratorContestsService {
       data: allUsers,
     };
   }
+
+  async getScoreboard(slug: string, userId: string) {
+    const contest = await this.checkAuthorizedUser(
+      convertSlugToId(slug),
+      userId,
+      RoleShareContestEnum.EDIT, // Changed to EDIT for stricter access
+    );
+
+    // Build map of problem info for the response
+    const problems = contest.problems.reduce(
+      (acc, item) => {
+        const problem = item.problem as any; // Cast to any to access potential fields not strictly typed in Contest schema
+        const key = problem._id.toString();
+        acc[key] = {
+          _id: key,
+          name: problem.name,
+          slug: problem.slug,
+          maxScore: item.maxScore,
+          difficulty: problem.difficulty, // Added difficulty
+          timeLimit: problem.timeLimit, // Added timeLimit
+          memoryLimit: problem.memoryLimit, // Added memoryLimit
+        };
+        return acc;
+      },
+      {} as {
+        [key: string]: {
+          _id: string;
+          name: string;
+          slug: string;
+          maxScore: number;
+          difficulty?: any; // Added difficulty type (use specific type if known)
+          timeLimit?: number; // Added timeLimit type
+          memoryLimit?: number; // Added memoryLimit type
+        };
+      },
+    );
+
+    // Extract user IDs from signups
+    const userIds = contest.signUps.map((item) => item.user._id);
+
+    if (userIds.length === 0) {
+      return { data: [] };
+    }
+
+    // Use aggregation to efficiently query all submissions for contest participants at once
+    const submissionsAggregation = await this.submissionModel.aggregate([
+      {
+        $match: {
+          contest: contest._id,
+          user: { $in: userIds },
+          isTest: false,
+        },
+      },
+      {
+        $sort: { createdAt: -1 }, // Sort by createdAt descending
+      },
+      {
+        $group: {
+          _id: {
+            userId: '$user',
+            problemId: '$problem',
+          },
+          submissions: {
+            $push: {
+              _id: '$_id',
+              status: '$status',
+              createdAt: '$createdAt',
+            },
+          },
+          isPassed: {
+            $max: {
+              $cond: [
+                { $eq: ['$status', StatusSubmissionEnum.Accepted] },
+                1,
+                0,
+              ],
+            },
+          },
+          lastSubmittedAt: { $first: '$createdAt' }, // Get the latest submission time
+          submissionCount: { $sum: 1 }, // Count all submissions for this problem
+        },
+      },
+      {
+        $group: {
+          _id: '$_id.userId',
+          problemResults: {
+            $push: {
+              problemId: '$_id.problemId',
+              submissions: '$submissions', // Keep submissions if needed for detailed view, otherwise can be removed
+              isPassed: { $eq: ['$isPassed', 1] },
+              lastSubmittedAt: '$lastSubmittedAt',
+              submissionCount: '$submissionCount',
+            },
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: 'users', // Make sure this matches your users collection name
+          localField: '_id',
+          foreignField: '_id',
+          as: 'userInfo',
+        },
+      },
+      {
+        $unwind: '$userInfo',
+      },
+      {
+        $project: {
+          _id: 1,
+          email: '$userInfo.email',
+          name: '$userInfo.name',
+          avatar: '$userInfo.avatar',
+          problemResults: 1,
+        },
+      },
+      {
+        $sort: { 'userInfo.name': 1 }, // Sort by name for consistent ordering
+      },
+    ]);
+
+    // Process aggregation results into the expected format
+    const scoreboard = submissionsAggregation.map((userResult) => {
+      const userData: any = {
+        _id: userResult._id.toString(),
+        email: userResult.email,
+        name: userResult.name,
+        avatar: userResult.avatar,
+        problems: {}, // Store problem results in a nested object
+      };
+
+      // Add problem specific data
+      Object.values(problems).forEach((problemInfo) => {
+        const probResult = userResult.problemResults.find(
+          (pr) => pr.problemId.toString() === problemInfo._id,
+        );
+
+        if (probResult) {
+          userData.problems[problemInfo._id] = {
+            _id: problemInfo._id,
+            name: problemInfo.name,
+            slug: problemInfo.slug,
+            maxScore: problemInfo.maxScore,
+            difficulty: problemInfo.difficulty,
+            timeLimit: problemInfo.timeLimit,
+            memoryLimit: problemInfo.memoryLimit,
+            isPassed: probResult.isPassed,
+            submissionCount: probResult.submissionCount,
+            lastSubmittedAt: probResult.lastSubmittedAt,
+            // submissions: probResult.submissions, // Optionally include detailed submissions
+          };
+        } else {
+          // Problem not attempted by this user
+          userData.problems[problemInfo._id] = {
+            _id: problemInfo._id,
+            name: problemInfo.name,
+            slug: problemInfo.slug,
+            maxScore: problemInfo.maxScore,
+            difficulty: problemInfo.difficulty,
+            timeLimit: problemInfo.timeLimit,
+            memoryLimit: problemInfo.memoryLimit,
+            isPassed: false,
+            submissionCount: 0,
+            lastSubmittedAt: null,
+            // submissions: [],
+          };
+        }
+      });
+      return userData;
+    });
+
+    // Add users with no submissions at all
+    const submittedUserIds = new Set(scoreboard.map((user) => user._id));
+    const nonSubmittingUsers = contest.signUps
+      .filter((signup) => !submittedUserIds.has(signup.user._id.toString()))
+      .map((signup) => {
+        const user = signup.user as any; // Cast to any if type is too strict for direct access
+        const userData: any = {
+          _id: user._id.toString(),
+          email: user.email,
+          name: user.name,
+          avatar: user.avatar,
+          problems: {},
+        };
+
+        // Add empty placeholders for all problems
+        Object.values(problems).forEach((problemInfo) => {
+          userData.problems[problemInfo._id] = {
+            _id: problemInfo._id,
+            name: problemInfo.name,
+            slug: problemInfo.slug,
+            maxScore: problemInfo.maxScore,
+            difficulty: problemInfo.difficulty,
+            timeLimit: problemInfo.timeLimit,
+            memoryLimit: problemInfo.memoryLimit,
+            isPassed: false,
+            submissionCount: 0,
+            lastSubmittedAt: null,
+            // submissions: [],
+          };
+        });
+        return userData;
+      });
+
+    // Combine and sort all users
+    const allUsers = [...scoreboard, ...nonSubmittingUsers]
+      .filter((item) => !!item.name) // Ensure user has a name (email will also exist if name does)
+      .sort((a, b) => a.email.localeCompare(b.email)); // Sort by email
+
+    return {
+      data: allUsers,
+    };
+  }
 }

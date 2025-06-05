@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Contest, ContestSchema } from '@/schemas/contest.schema';
 import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
@@ -16,10 +16,11 @@ import { AdministratorProblemsModule } from '@/modules/administrator-problems/ad
       },
     ]),
     TestCasesModule,
-    SubmissionsModule,
+    forwardRef(() => SubmissionsModule),
     AdministratorProblemsModule,
   ],
   controllers: [AdministratorContestsController],
   providers: [AdministratorContestsService],
+  exports: [AdministratorContestsService],
 })
 export class AdministratorContestsModule {}

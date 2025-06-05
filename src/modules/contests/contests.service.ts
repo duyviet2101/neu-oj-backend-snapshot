@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Contest } from '@/schemas/contest.schema';
 import { FilterQuery, Model } from 'mongoose';
@@ -26,6 +26,13 @@ export class ContestsService {
   ): Promise<OffsetPaginatedDto<ContestResDto>> {
     const queries: FilterQuery<Contest> = {
       status: StatusContestEnum.PUBLIC,
+      $or: [
+        { startTime: { $lte: new Date() }, endTime: { $gte: new Date() } },
+        {
+          startTime: null,
+          endTime: null,
+        },
+      ],
     };
 
     if (reqDto.q) {
@@ -57,6 +64,13 @@ export class ContestsService {
     const contest = await this.contestModel.findOne({
       _id: id,
       status: StatusContestEnum.PUBLIC,
+      $or: [
+        { startTime: { $lte: new Date() }, endTime: { $gte: new Date() } },
+        {
+          startTime: null,
+          endTime: null,
+        },
+      ],
     });
 
     const problems: object[] = [];
@@ -115,11 +129,14 @@ export class ContestsService {
     );
   }
 
-  async signUpContest(slug: string, userId: string) {
-    const res = await this.contestModel.findOneAndUpdate(
+  async signUpContest(slug: string, userId: string): Promise<ContestResDto> {
+    const contestId = convertSlugToId(slug);
+
+    const updatedContest = await this.contestModel.findOneAndUpdate(
       {
-        _id: convertSlugToId(slug),
+        _id: contestId,
         status: StatusContestEnum.PUBLIC,
+        'signUps.user': { $ne: userId },
       },
       {
         $addToSet: {
@@ -134,10 +151,57 @@ export class ContestsService {
       },
     );
 
-    return plainToInstance(
-      ContestResDto,
-      res.toJSON({ flattenObjectIds: true }),
-      { enableCircularCheck: true },
-    );
+    if (updatedContest) {
+      return plainToInstance(
+        ContestResDto,
+        updatedContest.toJSON({ flattenObjectIds: true }),
+        { enableCircularCheck: true },
+      );
+    } else {
+      const existingContest = await this.contestModel.findOne({
+        _id: contestId,
+        status: StatusContestEnum.PUBLIC,
+      });
+
+      if (!existingContest) {
+        throw new NotFoundException(
+          `Contest with slug '${slug}' not found or not public.`,
+        );
+      }
+
+      return plainToInstance(
+        ContestResDto,
+        existingContest.toJSON({ flattenObjectIds: true }),
+        { enableCircularCheck: true },
+      );
+    }
+  }
+
+  async checkValidContest(slug: string): Promise<boolean> {
+    const contestId = convertSlugToId(slug);
+    const contest = await this.contestModel.findOne({
+      _id: contestId,
+      status: StatusContestEnum.PUBLIC,
+    });
+
+    if (!contest) {
+      throw new NotFoundException(`Contest with slug '${slug}' not found.`);
+    }
+
+    // Check if the contest is currently active
+    const now = new Date();
+    if (contest.startTime && contest.startTime > now) {
+      throw new NotFoundException(
+        `Contest with slug '${slug}' has not started yet.`,
+      );
+    }
+
+    if (contest.endTime && contest.endTime < now) {
+      throw new NotFoundException(
+        `Contest with slug '${slug}' has already ended.`,
+      );
+    }
+
+    return !!contest;
   }
 }

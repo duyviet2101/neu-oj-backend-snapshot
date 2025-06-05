@@ -9,6 +9,42 @@ import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { IsEnum, ValidateNested } from 'class-validator';
 import { TestCaseResDto } from '@/modules/test-cases/dto/test-case.res.dto';
 
+export class FileNodeResDto {
+  @Expose()
+  id: string;
+
+  @Expose()
+  name: string;
+
+  @Expose()
+  type: 'file' | 'folder';
+
+  @Expose()
+  @Type(() => FileNodeResDto)
+  @ValidateNested({ each: true })
+  children?: FileNodeResDto[];
+}
+
+export class LanguageTemplateResDto {
+  @Expose()
+  @Type(() => FileNodeResDto)
+  @ValidateNested()
+  structure?: FileNodeResDto;
+
+  @Expose()
+  files?: { [path: string]: string };
+}
+
+export class LanguageConfigResDto {
+  @Expose()
+  id: number;
+
+  @Expose()
+  @Type(() => LanguageTemplateResDto)
+  @ValidateNested()
+  template?: LanguageTemplateResDto;
+}
+
 export class SharedWithDto {
   @Type(() => UserResDto)
   user: UserResDto;
@@ -42,6 +78,11 @@ export class ProblemResDto {
   multipleFiles: { status: boolean; language: string };
 
   @Expose()
+  @Type(() => LanguageConfigResDto)
+  @ValidateNested({ each: true })
+  languages: LanguageConfigResDto[];
+
+  @Expose()
   note: string;
 
   @Expose()
@@ -61,9 +102,6 @@ export class ProblemResDto {
   @Type(() => SharedWithDto)
   @ValidateNested()
   sharedWith: SharedWithDto[];
-
-  @Expose()
-  languages: string[];
 
   @Expose()
   status: StatusProblemEnum;

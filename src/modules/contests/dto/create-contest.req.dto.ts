@@ -8,7 +8,6 @@ import {
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { IsFutureDate } from '@/decorators/validators/is-future-date.decorator';
 import { IsAfter } from '@/decorators/validators/is-after-date.decorator';
 
 export class CreateContestReqDto {
@@ -23,7 +22,7 @@ export class CreateContestReqDto {
   @IsOptional()
   @Type(() => Date)
   @IsDate()
-  @IsFutureDate()
+  // @IsFutureDate()
   readonly startTime: Date;
 
   @IsOptional()

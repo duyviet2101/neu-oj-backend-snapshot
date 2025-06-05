@@ -3,6 +3,46 @@ import { StatusTestCaseSubmissionEnum } from '@/constants/entity.enum.constant';
 import { IsEnum, ValidateNested } from 'class-validator';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 
+export class FileDetail {
+  @Expose()
+  fileName: string;
+
+  @Expose()
+  languageId: number;
+
+  @Expose()
+  languageName: string;
+}
+
+export class FileNodeResDto {
+  @Expose()
+  id: string;
+
+  @Expose()
+  name: string;
+
+  @Expose()
+  type: 'file' | 'folder';
+
+  @Expose()
+  @Type(() => FileNodeResDto)
+  @ValidateNested({ each: true })
+  children?: FileNodeResDto[];
+}
+
+export class AnswerResDto {
+  @Expose()
+  @Type(() => FileNodeResDto)
+  @ValidateNested()
+  structure: FileNodeResDto;
+
+  @Expose()
+  files: { [path: string]: string };
+
+  @Expose()
+  filesDetail?: FileDetail[];
+}
+
 @Exclude()
 class TestCase {
   @Expose()
@@ -56,6 +96,14 @@ export class SubmissionResDto {
 
   @Expose()
   code: string;
+
+  @Expose()
+  isMultipleFiles: boolean;
+
+  @Expose()
+  @Type(() => AnswerResDto)
+  @ValidateNested()
+  answer?: AnswerResDto;
 
   @Type(() => TestCaseItem)
   @Expose()

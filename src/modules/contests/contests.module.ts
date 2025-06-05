@@ -21,5 +21,6 @@ import { SubmissionsModule } from '@/modules/submissions/submissions.module';
   ],
   controllers: [ContestsController],
   providers: [ContestsService],
+  exports: [ContestsService],
 })
 export class ContestsModule {}
