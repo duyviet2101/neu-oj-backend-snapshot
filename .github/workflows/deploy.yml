@@ -20,7 +20,7 @@ jobs:
 #        with:
 #          node-version: ${{ matrix.node-version }}
 #          cache: 'yarn'
-      - run: yarn install --frozen-lockfile
+      - run: yarn install --immutable
       - name: create .env file
         run: |
           echo "APP_CORS_ORIGIN=${{ secrets.APP_CORS_ORIGIN }}" >> .env
