@@ -64,3 +64,9 @@ export enum TypeTestCaseSubmission {
   CUSTOM_INPUT = 'custom_input',
   DEFINED = 'defined',
 }
+
+export enum ActionTypeEnum {
+  TAB_SWITCH = 'tab_switch',
+  EXIT_FULLSCREEN = 'exit_fullscreen',
+  WINDOW_SWITCH = 'window_switch',
+}

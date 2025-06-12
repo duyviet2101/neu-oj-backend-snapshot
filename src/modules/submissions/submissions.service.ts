@@ -120,7 +120,7 @@ export class SubmissionsService {
     const resultsMap: { [key: string]: RunCodeSyncResDto } = {};
     let testSamples = [];
 
-    if (dto.isCustomInput && dto.customInput) {
+    if (dto.isCustomInput) {
       const { result, testCase } = await this.processCustomInput(dto);
       results.push(result);
       resultsMap[testCase._id.toString()] = result;
@@ -159,9 +159,11 @@ export class SubmissionsService {
   }
 
   private async processCustomInput(dto: CreateSubmissionReqDto) {
+    const [code] = Object.values(dto.answer.files);
+
     const res: RunCodeSyncResDto = await this.runCode({
       stdin: encodeBase64(dto.customInput),
-      source_code: encodeBase64(dto.code),
+      source_code: encodeBase64(code),
       language_id: dto.language.id,
       base64_encoded: true,
       wait: true,
@@ -184,6 +186,7 @@ export class SubmissionsService {
     const samples: any[] = await this.testCaseModel
       .find({ problem: dto.problemId, isSample: true })
       .lean();
+    const [code] = Object.values(dto.answer.files);
 
     if (samples.length === 0) {
       return { processedResults: [], samples: [] };
@@ -193,7 +196,7 @@ export class SubmissionsService {
       const res: RunCodeSyncResDto = await this.runCode({
         stdin: encodeBase64(sample.input),
         expected_output: encodeBase64(sample.output),
-        source_code: encodeBase64(dto.code),
+        source_code: encodeBase64(code),
         language_id: dto.language.id,
         base64_encoded: true,
         wait: true,

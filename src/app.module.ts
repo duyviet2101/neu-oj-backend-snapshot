@@ -19,6 +19,7 @@ import { AdministratorContestsModule } from '@/modules/administrator-contests/ad
 import { AdministratorProblemsModule } from './modules/administrator-problems/administrator-problems.module';
 import { createKeyv } from '@keyv/redis';
 import { CacheableMemory, Keyv } from 'cacheable';
+import { ActionLogsModule } from './modules/action-logs/action-logs.module';
 
 @Module({
   imports: [
@@ -93,6 +94,7 @@ import { CacheableMemory, Keyv } from 'cacheable';
     }),
     AdministratorContestsModule,
     AdministratorProblemsModule,
+    ActionLogsModule,
   ],
 })
 export class AppModule {}
