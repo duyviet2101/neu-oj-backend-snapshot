@@ -224,8 +224,9 @@ export class SubmissionsService {
   }
 
   private async processDefaultTestCase(dto: CreateSubmissionReqDto) {
+    const [code] = Object.values(dto.answer.files);
     const res: RunCodeSyncResDto = await this.runCode({
-      source_code: encodeBase64(dto.code),
+      source_code: encodeBase64(code),
       language_id: dto.language.id,
       base64_encoded: true,
       wait: true,
