@@ -82,4 +82,17 @@ export class SubmissionsController {
       contestSlug,
     );
   }
+
+  @Get('contest/:contestSlug/user/:userId')
+  async getUserSubmissionsInContest(
+    @Param('contestSlug') contestSlug: string,
+    @Param('userId') userId: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return await this.submissionsService.getUserSubmissionsInContest(
+      userId,
+      contestSlug,
+      userToken.id,
+    );
+  }
 }

@@ -23,6 +23,7 @@ const customSuccessMessage = (
   return `[${req.id || '*'}] "${req.method} ${req.url}" ${res.statusCode} - "${req.headers['host']}" "${req.headers['user-agent']}" - ${responseTime} ms`;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const customReceivedMessage = (req: IncomingMessage) => {
   return `[${req.id || '*'}] "${req.method} ${req.url}"`;
 };

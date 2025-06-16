@@ -133,12 +133,4 @@ export class AdministratorContestsController {
   ) {
     return this.administratorContestService.getLeaderboard(slug, userToken.id);
   }
-
-  @Get(':slug/scoreboard')
-  async getScoreboard(
-    @Param('slug') slug: string,
-    @CurrentUser() userToken: JwtPayloadType,
-  ) {
-    return this.administratorContestService.getScoreboard(slug, userToken.id);
-  }
 }

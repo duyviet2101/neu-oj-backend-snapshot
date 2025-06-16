@@ -16,5 +16,6 @@ import { ActionLogsGateway } from '@/modules/action-logs/action-logs.gateway';
   ],
   controllers: [ActionLogsController],
   providers: [ActionLogsService, ActionLogsGateway],
+  exports: [ActionLogsService, ActionLogsGateway],
 })
 export class ActionLogsModule {}

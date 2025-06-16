@@ -30,6 +30,7 @@ import { ensureObjectId } from '@/helpers/ensureObjectId';
 import { AdministratorContestsService } from '@/modules/administrator-contests/administrator-contests.service';
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { ContestsService } from '@/modules/contests/contests.service';
+import { UsersService } from '@/modules/users/users.service';
 
 @Injectable()
 export class SubmissionsService {
@@ -48,6 +49,7 @@ export class SubmissionsService {
     private readonly httpService: HttpService,
     private readonly administratorContestsService: AdministratorContestsService,
     private readonly contestsService: ContestsService,
+    private readonly usersService: UsersService,
   ) {}
 
   async runCode(
@@ -388,33 +390,14 @@ export class SubmissionsService {
     }
 
     if (submission.contest) {
-      try {
-        await this.administratorContestsService.checkAuthorizedUser(
-          submission.contest._id.toString(),
-          userId,
-          RoleShareContestEnum.EDIT,
-        );
-        return plainToInstance(SubmissionResDto, submission, {
-          enableCircularCheck: true,
-        });
-      } catch {
-        // If not authorized for EDIT, try OWNER
-        try {
-          await this.administratorContestsService.checkAuthorizedUser(
-            submission.contest._id.toString(),
-            userId,
-            'OWNER',
-          );
-          return plainToInstance(SubmissionResDto, submission, {
-            enableCircularCheck: true,
-          });
-        } catch {
-          this.logger.warn(
-            `User ${userId} not authorized for contest ${submission.contest._id.toString()} as EDIT or OWNER.`,
-          );
-          throw new ForbiddenException();
-        }
-      }
+      await this.administratorContestsService.checkAuthorizedUser(
+        submission.contest._id.toString(),
+        userId,
+        RoleShareContestEnum.EDIT,
+      );
+      return plainToInstance(SubmissionResDto, submission, {
+        enableCircularCheck: true,
+      });
     }
 
     // If no contest or user is not owner of submission and not contest admin
@@ -670,5 +653,196 @@ export class SubmissionsService {
       this.logger.error(`Failed to call Judge0 API: ${endpoint}`, error);
       throw error;
     }
+  }
+
+  async getUserSubmissionsInContest(
+    targetUserId: string,
+    contestSlug: string,
+    requestUserId: string,
+  ): Promise<{
+    problems: Array<{
+      _id: string;
+      name: string;
+      slug: string;
+      submissions: Array<{
+        _id: string;
+        status: StatusSubmissionEnum;
+        createdAt: Date;
+        code?: string;
+        isMultipleFiles: boolean;
+        answer?: {
+          structure: any;
+          files: { [path: string]: string };
+          filesDetail?: any[];
+        };
+        language: { id: number; name: string };
+        testCases: Array<{
+          testCase: {
+            _id: string;
+            index: number;
+          };
+          status: StatusTestCaseSubmissionEnum;
+          token: string;
+          time?: string;
+          memory?: number;
+        }>;
+      }>;
+    }>;
+    contest: {
+      _id: string;
+      name: string;
+      slug: string;
+    };
+    user: {
+      _id: string;
+      name: string;
+      email: string;
+      avatar?: string;
+    };
+  }> {
+    const contestId = convertSlugToId(contestSlug);
+
+    // Check if requesting user has access to view this contest
+    await this.administratorContestsService.checkAuthorizedUser(
+      contestId,
+      requestUserId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    // Load contest with populated problems to get name and slug
+    const contest =
+      await this.administratorContestsService.getContestWithProblems(contestId);
+
+    // Get user information
+    const targetUser = await this.usersService.findById(targetUserId);
+
+    if (!targetUser) {
+      throw new ValidationException(ErrorCode.E002);
+    }
+
+    // Extract problem IDs
+    const problemIds = contest.problems.map((item) => item.problem._id);
+
+    // Get all submissions for this user in this contest
+    const submissions = await this.submissionModel.aggregate([
+      {
+        $match: {
+          contest: contest._id,
+          user: ensureObjectId(targetUserId),
+          problem: { $in: problemIds },
+          isTest: false,
+        },
+      },
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $lookup: {
+          from: 'testcases',
+          localField: 'testCases.testCase',
+          foreignField: '_id',
+          as: 'populatedTestCases',
+        },
+      },
+      {
+        $addFields: {
+          testCases: {
+            $map: {
+              input: '$testCases',
+              as: 'tc',
+              in: {
+                testCase: {
+                  $let: {
+                    vars: {
+                      matchedTC: {
+                        $arrayElemAt: [
+                          {
+                            $filter: {
+                              input: '$populatedTestCases',
+                              cond: { $eq: ['$$this._id', '$$tc.testCase'] },
+                            },
+                          },
+                          0,
+                        ],
+                      },
+                    },
+                    in: {
+                      _id: '$$tc.testCase',
+                      index: '$$matchedTC.index',
+                    },
+                  },
+                },
+                status: '$$tc.status',
+                token: '$$tc.token',
+                time: '$$tc.time',
+                memory: '$$tc.memory',
+              },
+            },
+          },
+        },
+      },
+      {
+        $group: {
+          _id: '$problem',
+          submissions: {
+            $push: {
+              _id: '$_id',
+              status: '$status',
+              createdAt: '$createdAt',
+              code: '$code',
+              isMultipleFiles: '$isMultipleFiles',
+              answer: '$answer',
+              language: '$language',
+              testCases: '$testCases',
+            },
+          },
+        },
+      },
+    ]);
+
+    // Create submissions map for faster lookup
+    const submissionsByProblem = submissions.reduce(
+      (acc, problemResult) => {
+        acc[problemResult._id.toString()] = problemResult.submissions;
+        return acc;
+      },
+      {} as {
+        [key: string]: Array<{
+          _id: string;
+          status: StatusSubmissionEnum;
+          createdAt: Date;
+        }>;
+      },
+    );
+
+    // Process all problems and include submissions (or empty array if none)
+    const problems = contest.problems
+      .map((item) => {
+        const problem = item.problem;
+        const problemId = problem._id.toString();
+
+        return {
+          _id: problemId,
+          name: problem.name,
+          slug: problem.slug,
+          submissions: submissionsByProblem[problemId] || [],
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name)); // Sort by name
+
+    return {
+      problems,
+      contest: {
+        _id: contest._id.toString(),
+        name: contest.name,
+        slug: contest.slug,
+      },
+      user: {
+        _id: (targetUser as any)._id.toString(),
+        name: targetUser.name,
+        email: targetUser.email,
+        avatar: targetUser.avatar,
+      },
+    };
   }
 }

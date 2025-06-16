@@ -1,4 +1,15 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
+
+class UserInfo {
+  @Expose()
+  _id: string;
+
+  @Expose()
+  username: string;
+
+  @Expose()
+  email: string;
+}
 
 @Exclude()
 export class ActionLogResDto {
@@ -13,4 +24,14 @@ export class ActionLogResDto {
 
   @Expose()
   type: string;
+
+  @Expose()
+  @Type(() => UserInfo)
+  user: UserInfo;
+
+  @Expose()
+  createdAt: Date;
+
+  @Expose()
+  updatedAt: Date;
 }
