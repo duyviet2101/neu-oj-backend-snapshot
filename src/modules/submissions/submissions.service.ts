@@ -815,7 +815,151 @@ export class SubmissionsService {
       },
     );
 
-    // Process all problems and include submissions (or empty array if none)
+    // Find submissions that need status updates
+    const submissionsToUpdate = [];
+    submissions.forEach((problemResult) => {
+      problemResult.submissions.forEach((submission) => {
+        if (
+          submission.status === StatusSubmissionEnum.InQueue ||
+          submission.status === StatusSubmissionEnum.Processing
+        ) {
+          submissionsToUpdate.push(submission._id.toString());
+        }
+      });
+    });
+
+    // Update submission statuses in parallel if needed
+    if (submissionsToUpdate.length > 0) {
+      const updatePromises = submissionsToUpdate.map((submissionId) =>
+        this.updateSubmissionStatus(submissionId, targetUserId),
+      );
+
+      await Promise.allSettled(updatePromises);
+
+      // Re-fetch submissions with updated status
+      const updatedSubmissions = await this.submissionModel.aggregate([
+        {
+          $match: {
+            contest: contest._id,
+            user: ensureObjectId(targetUserId),
+            problem: { $in: problemIds },
+            isTest: false,
+          },
+        },
+        {
+          $sort: { createdAt: -1 },
+        },
+        {
+          $lookup: {
+            from: 'testcases',
+            localField: 'testCases.testCase',
+            foreignField: '_id',
+            as: 'populatedTestCases',
+          },
+        },
+        {
+          $addFields: {
+            testCases: {
+              $map: {
+                input: '$testCases',
+                as: 'tc',
+                in: {
+                  testCase: {
+                    $let: {
+                      vars: {
+                        matchedTC: {
+                          $arrayElemAt: [
+                            {
+                              $filter: {
+                                input: '$populatedTestCases',
+                                cond: { $eq: ['$$this._id', '$$tc.testCase'] },
+                              },
+                            },
+                            0,
+                          ],
+                        },
+                      },
+                      in: {
+                        _id: '$$tc.testCase',
+                        index: '$$matchedTC.index',
+                      },
+                    },
+                  },
+                  status: '$$tc.status',
+                  token: '$$tc.token',
+                  time: '$$tc.time',
+                  memory: '$$tc.memory',
+                },
+              },
+            },
+          },
+        },
+        {
+          $group: {
+            _id: '$problem',
+            submissions: {
+              $push: {
+                _id: '$_id',
+                status: '$status',
+                createdAt: '$createdAt',
+                code: '$code',
+                isMultipleFiles: '$isMultipleFiles',
+                answer: '$answer',
+                language: '$language',
+                testCases: '$testCases',
+              },
+            },
+          },
+        },
+      ]);
+
+      // Update submissions map with fresh data
+      const updatedSubmissionsByProblem = updatedSubmissions.reduce(
+        (acc, problemResult) => {
+          acc[problemResult._id.toString()] = problemResult.submissions;
+          return acc;
+        },
+        {} as {
+          [key: string]: Array<{
+            _id: string;
+            status: StatusSubmissionEnum;
+            createdAt: Date;
+          }>;
+        },
+      );
+
+      // Process all problems with updated submissions
+      const problems = contest.problems
+        .map((item) => {
+          const problem = item.problem;
+          const problemId = problem._id.toString();
+
+          return {
+            _id: problemId,
+            name: problem.name,
+            slug: problem.slug,
+            submissions: updatedSubmissionsByProblem[problemId] || [],
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name)); // Sort by name
+
+      return {
+        problems,
+        contest: {
+          _id: contest._id.toString(),
+          name: contest.name,
+          slug: contest.slug,
+        },
+        user: {
+          _id: (targetUser as any)._id.toString(),
+          name: targetUser.name,
+          email: targetUser.email,
+          avatar: targetUser.avatar,
+        },
+      };
+    }
+
+    // Process all problems and include submissions (or empty array if none) - no updates needed
     const problems = contest.problems
       .map((item) => {
         const problem = item.problem;
