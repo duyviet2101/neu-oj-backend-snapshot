@@ -440,6 +440,7 @@ export class AdministratorContestsService {
     const contest = await this.contestModel
       .findById(convertSlugToId(contestId))
       .populate('problems.problem', 'name slug')
+      .populate('signUps.user', 'name email avatar')
       .lean()
       .exec();
 
@@ -632,7 +633,7 @@ export class AdministratorContestsService {
 
         return userData;
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.email.localeCompare(b.email));
 
     return {
       data: allUsers,

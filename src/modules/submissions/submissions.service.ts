@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Submission } from '@/schemas/submission.schema';
+import { Submission, SubmissionDocument } from '@/schemas/submission.schema';
 import { FilterQuery, Model, Types } from 'mongoose';
 import { RunCodeReqDto } from '@/modules/submissions/dto/run-code.req.dto';
 import { RunCodeAsyncResDto } from '@/modules/submissions/dto/run-code-async.res.dto';
@@ -664,29 +664,7 @@ export class SubmissionsService {
       _id: string;
       name: string;
       slug: string;
-      submissions: Array<{
-        _id: string;
-        status: StatusSubmissionEnum;
-        createdAt: Date;
-        code?: string;
-        isMultipleFiles: boolean;
-        answer?: {
-          structure: any;
-          files: { [path: string]: string };
-          filesDetail?: any[];
-        };
-        language: { id: number; name: string };
-        testCases: Array<{
-          testCase: {
-            _id: string;
-            index: number;
-          };
-          status: StatusTestCaseSubmissionEnum;
-          token: string;
-          time?: string;
-          memory?: number;
-        }>;
-      }>;
+      submissions: SubmissionDocument[];
     }>;
     contest: {
       _id: string;
@@ -699,17 +677,21 @@ export class SubmissionsService {
       email: string;
       avatar?: string;
     };
+    allUsers?: Array<{
+      _id: string;
+      name: string;
+      email: string;
+      avatar?: string;
+    }>;
   }> {
     const contestId = convertSlugToId(contestSlug);
 
-    // Check if requesting user has access to view this contest
     await this.administratorContestsService.checkAuthorizedUser(
       contestId,
       requestUserId,
       RoleShareContestEnum.EDIT,
     );
 
-    // Load contest with populated problems to get name and slug
     const contest =
       await this.administratorContestsService.getContestWithProblems(contestId);
 
@@ -956,6 +938,11 @@ export class SubmissionsService {
           email: targetUser.email,
           avatar: targetUser.avatar,
         },
+        allUsers: [
+          ...contest.signUps
+            .map((item) => item.user)
+            .sort((a, b) => a?.email.localeCompare(b?.email)),
+        ],
       };
     }
 
@@ -987,6 +974,11 @@ export class SubmissionsService {
         email: targetUser.email,
         avatar: targetUser.avatar,
       },
+      allUsers: [
+        ...contest.signUps
+          .map((item) => item.user)
+          .sort((a, b) => a?.email.localeCompare(b?.email)),
+      ],
     };
   }
 }
