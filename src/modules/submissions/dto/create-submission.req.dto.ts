@@ -91,7 +91,7 @@ export class CreateSubmissionReqDto {
 
   @IsString()
   @IsOptional()
-  code: string = '';
+  code?: string = '';
 
   @IsOptional()
   @ValidateNested()
@@ -100,7 +100,7 @@ export class CreateSubmissionReqDto {
 
   @IsBoolean()
   @IsOptional()
-  isTest: boolean;
+  isTest?: boolean;
 
   @IsString()
   @IsOptional()

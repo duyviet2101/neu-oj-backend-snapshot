@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Submission, SubmissionDocument } from '@/schemas/submission.schema';
 import { FilterQuery, Model, Types } from 'mongoose';
@@ -31,6 +36,12 @@ import { AdministratorContestsService } from '@/modules/administrator-contests/a
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { ContestsService } from '@/modules/contests/contests.service';
 import { UsersService } from '@/modules/users/users.service';
+import { ProblemDocument } from '@/schemas/problem.schema';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { PrepareTestCaseJobData } from './submissions-queue.processor';
+import { ConfigService } from '@nestjs/config';
+import { AllConfigType } from '@/config/config.type';
 
 @Injectable()
 export class SubmissionsService {
@@ -50,6 +61,8 @@ export class SubmissionsService {
     private readonly administratorContestsService: AdministratorContestsService,
     private readonly contestsService: ContestsService,
     private readonly usersService: UsersService,
+    @InjectQueue('submissions-queue') private readonly submissionsQueue: Queue,
+    private readonly configService: ConfigService<AllConfigType>,
   ) {}
 
   async runCode(
@@ -64,27 +77,30 @@ export class SubmissionsService {
       expected_output,
       callback_url,
     } = dto;
+    try {
+      const response = await this.makeJudgeApiCall(
+        '/submissions',
+        'post',
+        {
+          source_code,
+          language_id,
+          stdin,
+          expected_output,
+          callback_url,
+        },
+        { params: { base64_encoded, wait } },
+      );
 
-    const response = await this.makeJudgeApiCall(
-      '/submissions',
-      'post',
-      {
-        source_code,
-        language_id,
-        stdin,
-        expected_output,
-        callback_url,
-      },
-      { params: { base64_encoded, wait } },
-    );
-
-    return wait === false
-      ? plainToInstance(RunCodeAsyncResDto, response, {
-          enableCircularCheck: true,
-        })
-      : plainToInstance(RunCodeSyncResDto, response, {
-          enableCircularCheck: true,
-        });
+      return wait === false
+        ? plainToInstance(RunCodeAsyncResDto, response, {
+            enableCircularCheck: true,
+          })
+        : plainToInstance(RunCodeSyncResDto, response, {
+            enableCircularCheck: true,
+          });
+    } catch (error) {
+      throw new ValidationException(error.message);
+    }
   }
 
   async getResultRunCode(token: string): Promise<RunCodeSyncResDto> {
@@ -278,7 +294,7 @@ export class SubmissionsService {
     });
   }
 
-  private async prepareTestCasesForSubmission(dto: CreateSubmissionReqDto) {
+  async prepareTestCasesForSubmission(dto: CreateSubmissionReqDto) {
     const filter: FilterQuery<TestCase> = { problem: dto.problemId };
     const testCases: any[] = await this.testCaseModel.find(filter).lean();
     const tokens = {};
@@ -417,7 +433,7 @@ export class SubmissionsService {
     const userObjectId = ensureObjectId(userId);
 
     if (!problemObjectId || !contestObjectId || !userObjectId) {
-      return null;
+      throw new ValidationException(ErrorCode.V000);
     }
 
     const latestSubmission = await this.submissionModel
@@ -431,7 +447,7 @@ export class SubmissionsService {
       .lean();
 
     if (!latestSubmission) {
-      return null;
+      throw new NotFoundException();
     }
 
     // Update status and return the full DTO
@@ -571,6 +587,100 @@ export class SubmissionsService {
     );
   }
 
+  async reRunSubmissionsInContest(contestSlug: string, userId: string) {
+    const contestId = convertSlugToId(contestSlug);
+
+    await this.administratorContestsService.checkAuthorizedUser(
+      contestId,
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    const submissions = await this.submissionModel.aggregate([
+      {
+        $match: {
+          contest: ensureObjectId(contestId),
+          isTest: false,
+        },
+      },
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $group: {
+          _id: {
+            user: '$user',
+            problem: '$problem',
+          },
+          latestSubmission: { $first: '$$ROOT' },
+        },
+      },
+      {
+        $replaceRoot: { newRoot: '$latestSubmission' },
+      },
+    ]);
+
+    this.logger.log(
+      `Found ${submissions.length} submissions to re-run for contest ${contestSlug}`,
+    );
+
+    // Queue all submission preparations with configurable delay between each
+    const queueConfig = this.configService.getOrThrow('queue', { infer: true });
+    const jobs = [];
+    let delay = 0;
+
+    for (const submission of submissions) {
+      if (submission.language.id === 999) {
+        this.logger.log(
+          `Skipping submission ${submission._id} with language id 999`,
+        );
+        continue;
+      }
+
+      const jobData: PrepareTestCaseJobData = {
+        submissionId: submission._id.toString(),
+        problemId: submission.problem.toString(),
+        contestId: submission.contest.toString(),
+        isMultipleFiles: submission.isMultipleFiles,
+        language: submission.language,
+        answer: submission.answer,
+      };
+
+      const job = await this.submissionsQueue.add('prepare-testcase', jobData, {
+        delay,
+        attempts: queueConfig.maxAttempts,
+        backoff: {
+          type: 'exponential',
+          delay: queueConfig.backoffDelayMs,
+        },
+        removeOnComplete: queueConfig.removeOnCompleteCount,
+        removeOnFail: queueConfig.removeOnFailCount,
+        jobId: `prepare-testcase-${submission._id.toString()}-${Date.now()}`,
+      });
+
+      jobs.push({
+        jobId: job.id,
+        submissionId: submission._id.toString(),
+        delay,
+      });
+
+      delay += queueConfig.jobDelayMs; // Configurable delay increment
+    }
+
+    this.logger.log(`Queued ${jobs.length} jobs for submission re-run`);
+
+    return {
+      message: `Queued ${jobs.length} submissions for re-run`,
+      jobs: jobs.map((j) => ({
+        jobId: j.jobId,
+        submissionId: j.submissionId,
+        delayMs: j.delay,
+      })),
+      totalSubmissions: submissions.length,
+      skippedSubmissions: submissions.length - jobs.length,
+    };
+  }
+
   private calculateSubmissionStatus(testCases: any[]): StatusSubmissionEnum {
     if (
       testCases.every(
@@ -615,7 +725,7 @@ export class SubmissionsService {
   }
 
   // Centralized API call handler
-  private async makeJudgeApiCall(
+  async makeJudgeApiCall(
     endpoint: string,
     method: 'get' | 'post',
     data?: any,
@@ -660,12 +770,11 @@ export class SubmissionsService {
     contestSlug: string,
     requestUserId: string,
   ): Promise<{
-    problems: Array<{
-      _id: string;
-      name: string;
-      slug: string;
-      submissions: SubmissionDocument[];
-    }>;
+    problems: Array<
+      ProblemDocument & {
+        submissions: SubmissionDocument[];
+      }
+    >;
     contest: {
       _id: string;
       name: string;
@@ -751,6 +860,8 @@ export class SubmissionsService {
                     in: {
                       _id: '$$tc.testCase',
                       index: '$$matchedTC.index',
+                      input: '$$matchedTC.input',
+                      output: '$$matchedTC.output',
                     },
                   },
                 },
@@ -917,9 +1028,8 @@ export class SubmissionsService {
           const problemId = problem._id.toString();
 
           return {
+            ...problem,
             _id: problemId,
-            name: problem.name,
-            slug: problem.slug,
             submissions: updatedSubmissionsByProblem[problemId] || [],
           };
         })
@@ -953,9 +1063,8 @@ export class SubmissionsService {
         const problemId = problem._id.toString();
 
         return {
+          ...problem,
           _id: problemId,
-          name: problem.name,
-          slug: problem.slug,
           submissions: submissionsByProblem[problemId] || [],
         };
       })
@@ -979,6 +1088,48 @@ export class SubmissionsService {
           .map((item) => item.user)
           .sort((a, b) => a?.email.localeCompare(b?.email)),
       ],
+    };
+  }
+
+  async getQueueStatus(contestSlug: string, userId: string) {
+    const contestId = convertSlugToId(contestSlug);
+
+    await this.administratorContestsService.checkAuthorizedUser(
+      contestId,
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    const waiting = await this.submissionsQueue.getWaiting();
+    const active = await this.submissionsQueue.getActive();
+    const completed = await this.submissionsQueue.getCompleted();
+    const failed = await this.submissionsQueue.getFailed();
+
+    return {
+      queue: {
+        waiting: waiting.length,
+        active: active.length,
+        completed: completed.length,
+        failed: failed.length,
+      },
+      jobs: {
+        waiting: waiting.map((job) => ({
+          id: job.id,
+          data: job.data,
+          delay: job.opts?.delay || 0,
+        })),
+        active: active.map((job) => ({
+          id: job.id,
+          data: job.data,
+          processedOn: job.processedOn,
+        })),
+        failed: failed.slice(0, 10).map((job) => ({
+          id: job.id,
+          data: job.data,
+          failedReason: job.failedReason,
+          processedOn: job.processedOn,
+        })),
+      },
     };
   }
 }

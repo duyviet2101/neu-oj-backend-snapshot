@@ -12,6 +12,7 @@ import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
 import { SubmissionResDto } from '@/modules/submissions/dto/submission.res.dto';
 import { ListSubmissionUserReqDto } from '@/modules/submissions/dto/list-submission-user.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
+import { RunCodeSyncResDto } from '@/modules/submissions/dto/run-code-sync.res.dto';
 
 @Controller('submissions')
 export class SubmissionsController {
@@ -26,7 +27,9 @@ export class SubmissionsController {
   }
 
   @Post('run-code')
-  async runCode(@Body() dto: RunCodeReqDto): Promise<RunCodeAsyncResDto> {
+  async runCode(
+    @Body() dto: RunCodeReqDto,
+  ): Promise<RunCodeAsyncResDto | RunCodeSyncResDto> {
     return this.submissionsService.runCode(dto);
   }
 
@@ -55,6 +58,28 @@ export class SubmissionsController {
     @CurrentUser() userToken: JwtPayloadType,
   ) {
     return this.submissionsService.createTestSubmission(dto, userToken.id);
+  }
+
+  @Post('re-run/contest/:contestSlug')
+  async reRunSubmissionInContest(
+    @Param('contestSlug') contestSlug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.submissionsService.reRunSubmissionsInContest(
+      contestSlug,
+      userToken.id,
+    );
+  }
+
+  @Get('queue-status/contest/:contestSlug')
+  async getQueueStatus(
+    @Param('contestSlug') contestSlug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return await this.submissionsService.getQueueStatus(
+      contestSlug,
+      userToken.id,
+    );
   }
 
   @Get('run-code/:token')

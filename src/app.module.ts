@@ -9,6 +9,7 @@ import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import databaseConfig from '@/database/config/database.config';
 import AuthConfig from '@/modules/auth/config/auth.config';
+import queueConfig from '@/config/queue.config';
 import { LoggerModule } from 'nestjs-pino';
 import { TestCasesModule } from './modules/test-cases/test-cases.module';
 import { ContestsModule } from './modules/contests/contests.module';
@@ -20,13 +21,14 @@ import { AdministratorProblemsModule } from './modules/administrator-problems/ad
 import { createKeyv } from '@keyv/redis';
 import { CacheableMemory, Keyv } from 'cacheable';
 import { ActionLogsModule } from './modules/action-logs/action-logs.module';
+import { BullModule } from '@nestjs/bullmq';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `.env`,
-      load: [appConfig, databaseConfig, AuthConfig],
+      load: [appConfig, databaseConfig, AuthConfig, queueConfig],
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
@@ -65,18 +67,6 @@ import { ActionLogsModule } from './modules/action-logs/action-logs.module';
         retryReads: true,
       }),
     }),
-    ProblemsModule,
-    TagsModule,
-    UsersModule,
-    AuthModule,
-    LoggerModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: loggerFactory,
-    }),
-    TestCasesModule,
-    ContestsModule,
-    SubmissionsModule,
     CacheModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -92,6 +82,28 @@ import { ActionLogsModule } from './modules/action-logs/action-logs.module';
       },
       isGlobal: true,
     }),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (configService: ConfigService) => ({
+        connection: {
+          url: configService.getOrThrow('app.redisUrl'),
+        },
+        prefix: 'bull-queue',
+      }),
+    }),
+    ProblemsModule,
+    TagsModule,
+    UsersModule,
+    AuthModule,
+    LoggerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: loggerFactory,
+    }),
+    TestCasesModule,
+    ContestsModule,
+    SubmissionsModule,
     AdministratorContestsModule,
     AdministratorProblemsModule,
     ActionLogsModule,

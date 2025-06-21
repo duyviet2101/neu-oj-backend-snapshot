@@ -9,6 +9,9 @@ import { AllConfigType } from '@/config/config.type';
 import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
 import { AdministratorContestsModule } from '@/modules/administrator-contests/administrator-contests.module';
 import { ContestsModule } from '@/modules/contests/contests.module';
+import { BullModule } from '@nestjs/bullmq';
+import { SubmissionsQueueProcessor } from './submissions-queue.processor';
+import { UsersModule } from '@/modules/users/users.module';
 
 @Module({
   imports: [
@@ -28,12 +31,16 @@ import { ContestsModule } from '@/modules/contests/contests.module';
         timeout: 10 * 60 * 1000,
       }),
     }),
+    BullModule.registerQueue({
+      name: 'submissions-queue',
+    }),
     TestCasesModule,
     forwardRef(() => AdministratorContestsModule),
     forwardRef(() => ContestsModule),
+    forwardRef(() => UsersModule),
   ],
   controllers: [SubmissionsController],
-  providers: [SubmissionsService],
+  providers: [SubmissionsService, SubmissionsQueueProcessor],
   exports: [MongooseModule],
 })
 export class SubmissionsModule {}

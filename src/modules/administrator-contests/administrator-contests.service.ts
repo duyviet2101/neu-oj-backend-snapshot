@@ -439,7 +439,11 @@ export class AdministratorContestsService {
   async getContestWithProblems(contestId: string): Promise<any> {
     const contest = await this.contestModel
       .findById(convertSlugToId(contestId))
-      .populate('problems.problem', 'name slug')
+      .populate({
+        path: 'problems.problem',
+        select:
+          'name slug problemStatement inputFormat outputFormat constraints',
+      })
       .populate('signUps.user', 'name email avatar')
       .lean()
       .exec();
@@ -534,8 +538,13 @@ export class AdministratorContestsService {
               createdAt: '$createdAt',
             },
           },
-          isPassed: {
-            $max: {
+          // Status of latest submission (first after sort)
+          latestStatus: { $first: '$status' },
+          latestSubmissionTime: { $first: '$createdAt' },
+
+          // Count different types of submissions
+          passedCount: {
+            $sum: {
               $cond: [
                 { $eq: ['$status', StatusSubmissionEnum.Accepted] },
                 1,
@@ -543,6 +552,42 @@ export class AdministratorContestsService {
               ],
             },
           },
+          failedCount: {
+            $sum: {
+              $cond: [
+                {
+                  $in: [
+                    '$status',
+                    [
+                      StatusSubmissionEnum.WrongAnswer,
+                      StatusSubmissionEnum.Error,
+                    ],
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          pendingCount: {
+            $sum: {
+              $cond: [
+                {
+                  $in: [
+                    '$status',
+                    [
+                      StatusSubmissionEnum.InQueue,
+                      StatusSubmissionEnum.Processing,
+                    ],
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+
+          // First pass time (if any)
           firstPassTime: {
             $min: {
               $cond: [
@@ -552,15 +597,9 @@ export class AdministratorContestsService {
               ],
             },
           },
-          failedCount: {
-            $sum: {
-              $cond: [
-                { $ne: ['$status', StatusSubmissionEnum.Accepted] },
-                1,
-                0,
-              ],
-            },
-          },
+
+          // Total submission count
+          totalSubmissions: { $sum: 1 },
         },
       },
       {
@@ -570,13 +609,28 @@ export class AdministratorContestsService {
             $push: {
               problemId: '$_id.problemId',
               submissions: '$submissions',
-              isPassed: { $eq: ['$isPassed', 1] },
+              // isPassed based on latest submission status
+              isPassed: {
+                $eq: ['$latestStatus', StatusSubmissionEnum.Accepted],
+              },
+              latestStatus: '$latestStatus',
+              latestSubmissionTime: '$latestSubmissionTime',
+              passedCount: '$passedCount',
               failedCount: '$failedCount',
-              time: '$firstPassTime',
+              pendingCount: '$pendingCount',
+              firstPassTime: '$firstPassTime',
+              totalSubmissions: '$totalSubmissions',
             },
           },
+          // Count problems solved (based on latest submission status)
           solvedCount: {
-            $sum: { $cond: [{ $eq: ['$isPassed', 1] }, 1, 0] },
+            $sum: {
+              $cond: [
+                { $eq: ['$latestStatus', StatusSubmissionEnum.Accepted] },
+                1,
+                0,
+              ],
+            },
           },
         },
       },
@@ -625,9 +679,17 @@ export class AdministratorContestsService {
             name: problem.name,
             slug: problem.slug,
             submissions: probResult?.submissions || [],
-            failedCount: probResult?.failedCount || 0,
+            // Based on latest submission status
             isPassed: probResult?.isPassed || false,
-            time: probResult?.time || null,
+            latestStatus: probResult?.latestStatus || null,
+            latestSubmissionTime: probResult?.latestSubmissionTime || null,
+            // Detailed submission counts
+            passedCount: probResult?.passedCount || 0,
+            failedCount: probResult?.failedCount || 0,
+            pendingCount: probResult?.pendingCount || 0,
+            totalSubmissions: probResult?.totalSubmissions || 0,
+            // First pass time (for ranking/sorting purposes)
+            firstPassTime: probResult?.firstPassTime || null,
           };
         });
 

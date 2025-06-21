@@ -39,6 +39,10 @@ jobs:
           echo "JUDGE_API_URL=${{ secrets.JUDGE_API_URL }}" >> .env
           echo "JUDGE_AUTH_TOKEN=${{ secrets.JUDGE_AUTH_TOKEN }}" >> .env
           echo "REDIS_URL=${{secrets.REDIS_URL}}" >> .env
+          echo "JOB_DELAY_MS=${{secrets.JOB_DELAY_MS}}" >> .env
+          echo "MAX_ATTEMPTS=${{secrets.MAX_ATTEMPTS}}" >> .env
+          echo "BACKOFF_DELAY_MS=${{secrets.BACKOFF_DELAY_MS}}" >> .env
+          echo "JOB_TIMEOUT_MS=${{secrets.JOB_TIMEOUT_MS}}" >> .env
       - name: Build
         run: yarn build
       - run: pm2 restart neu-oj-backend

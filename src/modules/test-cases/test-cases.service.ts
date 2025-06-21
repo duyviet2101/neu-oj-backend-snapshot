@@ -16,16 +16,6 @@ import _ from 'lodash';
 @Injectable()
 export class TestCasesService {
   private readonly logger = new Logger(TestCasesService.name);
-  private readonly testCaseProjection = {
-    input: 1,
-    output: 1,
-    isSample: 1,
-    isHidden: 1,
-    index: 1,
-    problem: 1,
-    createdAt: 1,
-    updatedAt: 1,
-  };
 
   constructor(
     @InjectModel(TestCase.name) private readonly testCaseModel: Model<TestCase>,
@@ -178,7 +168,6 @@ export class TestCasesService {
         {
           skipCount: false,
           takeAll: false,
-          projection: this.testCaseProjection,
         },
       );
 
@@ -214,7 +203,6 @@ export class TestCasesService {
       const testCases = await this.testCaseModel
         .find({ problem: problemId })
         .lean()
-        .select(this.testCaseProjection)
         .sort({ index: 1 });
 
       return plainToInstance(
