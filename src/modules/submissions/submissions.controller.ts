@@ -27,6 +27,7 @@ export class SubmissionsController {
   }
 
   @Post('run-code')
+  @Public()
   async runCode(
     @Body() dto: RunCodeReqDto,
   ): Promise<RunCodeAsyncResDto | RunCodeSyncResDto> {
