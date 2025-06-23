@@ -1,99 +1,298 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# NEU Online Judge Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A comprehensive online judge system backend built with NestJS for Northeastern University. This system provides a robust platform for coding competitions, practice problems, and automated code evaluation.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 🚀 Features
 
-## Description
+### Core Functionality
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **User Management**: Registration, authentication, and user profiles
+- **Problem Management**: Create, update, and organize coding problems
+- **Contest System**: Timed competitions with leaderboards
+- **Submission System**: Code submission and automated evaluation
+- **Test Case Management**: Automated testing with custom test cases
+- **Real-time Updates**: Live submission status and contest updates
 
-## Project setup
+### Administrative Features
 
-```bash
-$ yarn install
+- **Administrator Dashboard**: Manage contests and problems
+- **Action Logging**: Comprehensive audit trail
+- **User Management**: Admin controls for user accounts
+- **Contest Moderation**: Add moderators and manage permissions
+
+### Technical Features
+
+- **Queue-based Processing**: Asynchronous submission evaluation
+- **Caching System**: Redis-based caching for performance
+- **Database Integration**: MongoDB with Mongoose ODM
+- **WebSocket Support**: Real-time notifications
+- **JWT Authentication**: Secure token-based authentication
+- **Pagination**: Both cursor and offset pagination support
+
+## 🏗️ Architecture
+
+### Project Structure
+
+```
+src/
+├── modules/           # Feature modules
+│   ├── auth/         # Authentication & authorization
+│   ├── users/        # User management
+│   ├── problems/     # Problem management
+│   ├── contests/     # Contest system
+│   ├── submissions/  # Code submission handling
+│   ├── test-cases/   # Test case management
+│   ├── tags/         # Problem categorization
+│   └── action-logs/  # Audit logging
+├── schemas/          # MongoDB schemas
+├── common/           # Shared DTOs and utilities
+├── guards/           # Authentication guards
+├── decorators/       # Custom decorators
+├── filters/          # Exception filters
+└── config/           # Configuration management
 ```
 
-## Compile and run the project
+### Key Modules
+
+#### Authentication (`/auth`)
+
+- User registration and login
+- JWT token management
+- Refresh token handling
+- Role-based access control
+
+#### Problems (`/problems`)
+
+- CRUD operations for coding problems
+- Difficulty levels and categories
+- Problem statement management
+- Test case association
+
+#### Contests (`/contests`)
+
+- Contest creation and management
+- Participant registration
+- Time-based access control
+- Leaderboard generation
+
+#### Submissions (`/submissions`)
+
+- Code submission processing
+- Queue-based evaluation system
+- Result tracking and history
+- Language support
+
+## 🛠️ Setup & Installation
+
+### Prerequisites
+
+- Node.js (v16 or higher)
+- Yarn package manager
+- MongoDB (v4.4 or higher)
+- Redis (for caching and queues)
+
+### Installation
+
+1. **Clone the repository**
+
+   ```bash
+   git clone <repository-url>
+   cd neu-oj-backend
+   ```
+
+2. **Install dependencies**
+
+   ```bash
+   yarn install
+   ```
+
+3. **Environment Configuration**
+   Create a `.env` file in the root directory:
+
+   ```env
+   # Database
+   MONGODB_URI=mongodb://localhost:27017/neu-oj
+
+   # Redis
+   REDIS_HOST=localhost
+   REDIS_PORT=6379
+
+   # JWT
+   JWT_SECRET=your-secret-key
+   JWT_REFRESH_SECRET=your-refresh-secret
+   JWT_EXPIRES_IN=1h
+   JWT_REFRESH_EXPIRES_IN=7d
+
+   # App
+   PORT=3000
+   NODE_ENV=development
+
+   # Queue
+   QUEUE_HOST=localhost
+   QUEUE_PORT=6379
+   ```
+
+4. **Database Setup**
+   Ensure MongoDB is running and accessible at the configured URI.
+
+## 🚀 Running the Application
+
+### Development Mode
 
 ```bash
-# development
-$ yarn run start
+# Start with hot reload
+yarn start:dev
 
-# watch mode
-$ yarn run start:dev
-
-# production mode
-$ yarn run start:prod
+# Start with debug mode
+yarn start:debug
 ```
 
-## Run tests
+### Production Mode
 
 ```bash
-# unit tests
-$ yarn run test
+# Build the application
+yarn build
 
-# e2e tests
-$ yarn run test:e2e
-
-# test coverage
-$ yarn run test:cov
+# Start production server
+yarn start:prod
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Testing
 
 ```bash
-$ yarn install -g mau
-$ mau deploy
+# Unit tests
+yarn test
+
+# End-to-end tests
+yarn test:e2e
+
+# Test coverage
+yarn test:cov
+
+# Watch mode
+yarn test:watch
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## 📚 API Documentation
 
-## Resources
+### Authentication Endpoints
 
-Check out a few resources that may come in handy when working with NestJS:
+- `POST /auth/register` - User registration
+- `POST /auth/login` - User login
+- `POST /auth/refresh` - Refresh JWT token
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### Problem Management
 
-## Support
+- `GET /problems` - List problems with pagination
+- `POST /problems` - Create new problem (Admin only)
+- `GET /problems/:id` - Get problem details
+- `PUT /problems/:id` - Update problem (Admin only)
+- `DELETE /problems/:id` - Delete problem (Admin only)
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### Contest System
 
-## Stay in touch
+- `GET /contests` - List active contests
+- `POST /contests` - Create contest (Admin only)
+- `GET /contests/:id` - Get contest details
+- `POST /contests/:id/register` - Register for contest
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### Submission System
 
-## License
+- `POST /submissions` - Submit code solution
+- `GET /submissions` - List user submissions
+- `GET /submissions/:id` - Get submission details
+- `POST /submissions/run` - Test code without submission
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## 🗄️ Database Schema
+
+### Collections
+
+- **users**: User profiles and authentication data
+- **problems**: Coding problems and metadata
+- **contests**: Contest information and settings
+- **submissions**: Code submissions and results
+- **test-cases**: Input/output test cases for problems
+- **tags**: Problem categorization tags
+- **action-logs**: System audit trail
+
+### Key Relationships
+
+- Users can participate in multiple contests
+- Problems belong to contests and have multiple test cases
+- Submissions link users to problems with evaluation results
+- Tags provide many-to-many categorization for problems
+
+## 🔧 Development Guidelines
+
+### Code Style
+
+- Follow NestJS conventions and best practices
+- Use TypeScript strictly with proper typing
+- Implement proper error handling and validation
+- Write comprehensive tests for new features
+
+### Adding New Features
+
+1. Create feature module in `/modules`
+2. Define DTOs in `/dto` subfolder
+3. Implement service logic with proper error handling
+4. Add controller endpoints with validation
+5. Write unit and integration tests
+6. Update API documentation
+
+### Database Operations
+
+- Use Mongoose schemas for data modeling
+- Implement proper indexes for performance
+- Use transactions for data consistency
+- Add migration scripts for schema changes
+
+## 🚦 Monitoring & Logging
+
+### Health Checks
+
+- `GET /health` - Application health status
+- Database connectivity monitoring
+- Redis connection validation
+
+### Logging
+
+- Structured logging with Winston
+- Request/response logging
+- Error tracking and alerting
+- Performance metrics
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+### Code Review Process
+
+- All changes require peer review
+- Automated tests must pass
+- Follow coding standards and conventions
+- Update documentation for new features
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 👥 Team
+
+- **Development Team**: NEU Computer Science Department
+- **Maintainers**: [List maintainer contacts]
+- **Support**: [Support contact information]
+
+## 🔗 Related Projects
+
+- [Frontend Repository](link-to-frontend)
+- [Judge Engine](link-to-judge-engine)
+- [Documentation Site](link-to-docs)
+
+---
+
+For detailed API documentation, visit the Swagger UI at `/api/docs` when running in development mode.
