@@ -23,6 +23,7 @@ import { getCorsOriginEarly } from '@/config/env.loader';
     credentials: true,
   },
   namespace: '/action-logs',
+  path: `${process.env.NODE_ENV === 'production' ? '/codelab' : ''}/socket.io`,
 })
 @UseGuards(WsAuthGuard)
 export class ActionLogsGateway
