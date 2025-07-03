@@ -1,33 +1,36 @@
 # NEU Online Judge Backend
 
-A comprehensive online judge system backend built with NestJS for Northeastern University. This system provides a robust platform for coding competitions, practice problems, and automated code evaluation.
+A comprehensive online judge system backend built with NestJS for Northeastern University. This system provides a robust platform for coding competitions, practice problems, and automated code evaluation with queue-based processing and real-time updates.
 
 ## 🚀 Features
 
 ### Core Functionality
 
-- **User Management**: Registration, authentication, and user profiles
-- **Problem Management**: Create, update, and organize coding problems
-- **Contest System**: Timed competitions with leaderboards
-- **Submission System**: Code submission and automated evaluation
+- **User Management**: Registration, authentication, and user profiles with JWT
+- **Problem Management**: Create, update, and organize coding problems with multiple language support
+- **Contest System**: Timed competitions with leaderboards and real-time tracking
+- **Submission System**: Code submission with queue-based evaluation and external judge API integration
 - **Test Case Management**: Automated testing with custom test cases
-- **Real-time Updates**: Live submission status and contest updates
+- **Real-time Updates**: WebSocket support for live submission status and contest updates
 
 ### Administrative Features
 
-- **Administrator Dashboard**: Manage contests and problems
-- **Action Logging**: Comprehensive audit trail
-- **User Management**: Admin controls for user accounts
+- **Dual-Layer Architecture**: Separate administrator and user interfaces
+- **Administrator Dashboard**: Comprehensive contest and problem management
+- **Action Logging**: Complete audit trail with detailed logging
+- **Permission System**: Role-based access control with sharing capabilities
 - **Contest Moderation**: Add moderators and manage permissions
+- **Data Integrity**: Cross-module validation (e.g., prevent deleting problems used in contests)
 
-### Technical Features
+### Advanced Technical Features
 
-- **Queue-based Processing**: Asynchronous submission evaluation
-- **Caching System**: Redis-based caching for performance
-- **Database Integration**: MongoDB with Mongoose ODM
-- **WebSocket Support**: Real-time notifications
-- **JWT Authentication**: Secure token-based authentication
+- **Queue-based Processing**: BullMQ for asynchronous submission evaluation
+- **Multi-tier Caching**: Redis + in-memory caching for performance optimization
+- **Multiple File Support**: Complex project structure submissions
+- **External Judge API**: Integration with external code evaluation services
+- **WebSocket Support**: Real-time notifications and updates
 - **Pagination**: Both cursor and offset pagination support
+- **Database Retry Logic**: Robust error handling and retry mechanisms
 
 ## 🏗️ Architecture
 
@@ -35,232 +38,307 @@ A comprehensive online judge system backend built with NestJS for Northeastern U
 
 ```
 src/
-├── modules/           # Feature modules
-│   ├── auth/         # Authentication & authorization
-│   ├── users/        # User management
-│   ├── problems/     # Problem management
-│   ├── contests/     # Contest system
-│   ├── submissions/  # Code submission handling
-│   ├── test-cases/   # Test case management
-│   ├── tags/         # Problem categorization
-│   └── action-logs/  # Audit logging
-├── schemas/          # MongoDB schemas
-├── common/           # Shared DTOs and utilities
-├── guards/           # Authentication guards
-├── decorators/       # Custom decorators
-├── filters/          # Exception filters
-└── config/           # Configuration management
+├── modules/                    # Feature modules
+│   ├── auth/                  # Authentication & JWT management
+│   ├── users/                 # User management
+│   ├── problems/              # Public problem management
+│   ├── administrator-problems/ # Admin problem management
+│   ├── contests/              # Public contest system
+│   ├── administrator-contests/ # Admin contest management
+│   ├── submissions/           # Code submission & queue processing
+│   ├── test-cases/           # Test case management
+│   ├── tags/                 # Problem categorization
+│   ├── action-logs/          # Audit logging & WebSocket gateway
+│   ├── cache/                # Caching module
+│   └── health/               # Health checks
+├── schemas/                   # MongoDB schemas
+│   ├── user.schema.ts
+│   ├── problem.schema.ts
+│   ├── contest.schema.ts
+│   ├── submission.schema.ts
+│   ├── test-case.schema.ts
+│   ├── tag.schema.ts
+│   └── action-log.schema.ts
+├── common/                    # Shared DTOs and utilities
+│   ├── dto/                  # Common DTOs
+│   │   ├── cursor-pagination/ # Cursor-based pagination
+│   │   ├── offset-pagination/ # Offset-based pagination
+│   │   ├── error-detail.dto.ts
+│   │   └── error.dto.ts
+│   └── types/                # Common type definitions
+├── config/                    # Configuration management
+│   ├── app.config.ts         # App configuration
+│   ├── database.config.ts    # Database configuration
+│   └── queue.config.ts       # Queue configuration
+├── constants/                 # Application constants
+│   ├── entity.enum.constant.ts # Entity enums
+│   ├── error-code.constant.ts  # Error codes
+│   ├── language.constant.ts    # Programming languages
+│   └── cache.constant.ts       # Cache keys and TTL
+├── decorators/               # Custom decorators
+│   ├── auth-optional.decorator.ts
+│   ├── current-user.decorator.ts
+│   ├── public.decorator.ts
+│   └── validators/           # Custom validators
+├── exceptions/               # Custom exceptions
+├── filters/                  # Exception filters
+├── guards/                   # Authentication guards
+├── helpers/                  # Utility functions
+└── utils/                    # Utilities
+    ├── database-retry.ts     # Database retry logic
+    ├── logger-factory.ts     # Logger configuration
+    ├── offset-pagination.ts  # Pagination utilities
+    └── password.util.ts      # Password utilities
 ```
 
 ### Key Modules
 
 #### Authentication (`/auth`)
 
-- User registration and login
-- JWT token management
-- Refresh token handling
+- User registration and login with JWT
+- Access and refresh token management
 - Role-based access control
+- Password encryption and validation
 
-#### Problems (`/problems`)
+#### Dual-Layer Problem Management
 
-- CRUD operations for coding problems
-- Difficulty levels and categories
-- Problem statement management
-- Test case association
+- **`/problems`**: Public problem access and listing
+- **`/administrator-problems`**: Admin CRUD operations, test case management
+- Multiple programming language support
+- Template system for multiple file submissions
+- Cross-module validation for data integrity
 
-#### Contests (`/contests`)
+#### Dual-Layer Contest Management
 
-- Contest creation and management
-- Participant registration
-- Time-based access control
-- Leaderboard generation
+- **`/contests`**: Public contest participation and viewing
+- **`/administrator-contests`**: Admin contest management, leaderboards
+- Real-time participant tracking
+- Moderator and sharing system
+- Advanced leaderboard with submission analytics
 
-#### Submissions (`/submissions`)
+#### Submission System (`/submissions`)
 
-- Code submission processing
-- Queue-based evaluation system
-- Result tracking and history
-- Language support
+- Queue-based code evaluation with BullMQ
+- External judge API integration
+- Multiple file submission support
+- Real-time status updates via WebSocket
+- Comprehensive submission history and analytics
 
-## 🛠️ Setup & Installation
+#### Action Logs (`/action-logs`)
+
+- WebSocket gateway for real-time updates
+- Comprehensive audit trail
+- System activity monitoring
+
+## 🛠️ Tech Stack
+
+### Backend Framework
+
+- **NestJS** - Node.js framework with TypeScript
+- **TypeScript** - Type-safe JavaScript
+- **Socket.io** - Real-time WebSocket communication
+
+### Database & Caching
+
+- **MongoDB** - Primary database with Mongoose ODM
+- **Redis** - Caching and queue management
+- **BullMQ** - Queue processing system
+
+### Authentication & Security
+
+- **JWT** - JSON Web Tokens for authentication
+- **bcrypt** - Password hashing
+- **Helmet** - Security headers
+
+### Development & Testing
+
+- **Jest** - Testing framework
+- **ESLint + Prettier** - Code formatting and linting
+- **Pino** - High-performance logging
+
+## 🚀 Installation & Setup
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
-- Yarn package manager
-- MongoDB (v4.4 or higher)
-- Redis (for caching and queues)
+- **Node.js** (v16 or higher)
+- **Yarn** (v4.9.2 or higher)
+- **MongoDB** (v4.4 or higher)
+- **Redis** (v6 or higher)
 
 ### Installation
 
-1. **Clone the repository**
+1. **Clone and install dependencies**
 
    ```bash
    git clone <repository-url>
    cd neu-oj-backend
-   ```
-
-2. **Install dependencies**
-
-   ```bash
    yarn install
    ```
 
-3. **Environment Configuration**
-   Create a `.env` file in the root directory:
+2. **Environment Configuration**
+   Create `.env` file:
 
    ```env
    # Database
    MONGODB_URI=mongodb://localhost:27017/neu-oj
 
    # Redis
-   REDIS_HOST=localhost
-   REDIS_PORT=6379
+   REDIS_URL=redis://localhost:6379
 
-   # JWT
-   JWT_SECRET=your-secret-key
-   JWT_REFRESH_SECRET=your-refresh-secret
+   # JWT Authentication
+   JWT_SECRET=your-jwt-secret-key
+   JWT_REFRESH_SECRET=your-refresh-secret-key
    JWT_EXPIRES_IN=1h
    JWT_REFRESH_EXPIRES_IN=7d
 
-   # App
+   # External Judge API
+   JUDGE_API_URL=https://your-judge-api.com
+   JUDGE_AUTH_TOKEN=your-judge-auth-token
+
+   # Application
    PORT=3000
    NODE_ENV=development
-
-   # Queue
-   QUEUE_HOST=localhost
-   QUEUE_PORT=6379
+   APP_DEBUG=true
+   APP_LOG_LEVEL=info
+   APP_CORS_ORIGIN=*
    ```
 
-4. **Database Setup**
-   Ensure MongoDB is running and accessible at the configured URI.
+3. **Start services**
 
-## 🚀 Running the Application
+   ```bash
+   # Development with hot reload
+   yarn start:dev
 
-### Development Mode
+   # Development with debug
+   yarn start:debug
 
-```bash
-# Start with hot reload
-yarn start:dev
+   # Production build
+   yarn build
+   yarn start:prod
+   ```
 
-# Start with debug mode
-yarn start:debug
-```
-
-### Production Mode
-
-```bash
-# Build the application
-yarn build
-
-# Start production server
-yarn start:prod
-```
-
-### Testing
-
-```bash
-# Unit tests
-yarn test
-
-# End-to-end tests
-yarn test:e2e
-
-# Test coverage
-yarn test:cov
-
-# Watch mode
-yarn test:watch
-```
-
-## 📚 API Documentation
+## 📚 API Architecture
 
 ### Authentication Endpoints
 
 - `POST /auth/register` - User registration
-- `POST /auth/login` - User login
-- `POST /auth/refresh` - Refresh JWT token
+- `POST /auth/login` - User authentication
+- `POST /auth/refresh` - Token refresh
 
-### Problem Management
+### User Problem Management
 
-- `GET /problems` - List problems with pagination
-- `POST /problems` - Create new problem (Admin only)
-- `GET /problems/:id` - Get problem details
-- `PUT /problems/:id` - Update problem (Admin only)
-- `DELETE /problems/:id` - Delete problem (Admin only)
+- `GET /problems` - List public problems
+- `GET /problems/:slug` - Get problem details
+
+### Admin Problem Management
+
+- `POST /administrator/problems` - Create problem
+- `PUT /administrator/problems/:id` - Update problem
+- `DELETE /administrator/problems/:id` - Delete problem (with contest validation)
+- `POST /administrator/problems/:id/test-cases` - Manage test cases
 
 ### Contest System
 
-- `GET /contests` - List active contests
-- `POST /contests` - Create contest (Admin only)
-- `GET /contests/:id` - Get contest details
-- `POST /contests/:id/register` - Register for contest
+- `GET /contests` - List public contests
+- `GET /administrator/contests` - Admin contest management
+- `POST /administrator/contests/:slug/problems` - Add problems to contest
+- `GET /administrator/contests/:slug/leaderboard` - Real-time leaderboard
 
 ### Submission System
 
-- `POST /submissions` - Submit code solution
-- `GET /submissions` - List user submissions
-- `GET /submissions/:id` - Get submission details
+- `POST /submissions` - Submit solution
 - `POST /submissions/run` - Test code without submission
+- `GET /submissions` - List user submissions
 
 ## 🗄️ Database Schema
 
-### Collections
+### Core Collections
 
-- **users**: User profiles and authentication data
-- **problems**: Coding problems and metadata
-- **contests**: Contest information and settings
-- **submissions**: Code submissions and results
+- **users**: User profiles, authentication, and roles
+- **problems**: Problem statements, constraints, and configurations
+- **contests**: Contest settings, participants, and moderators
+- **submissions**: Code submissions with evaluation results
 - **test-cases**: Input/output test cases for problems
-- **tags**: Problem categorization tags
-- **action-logs**: System audit trail
+- **tags**: Problem categorization system
+- **action-logs**: System audit trail and activity logs
 
 ### Key Relationships
 
-- Users can participate in multiple contests
-- Problems belong to contests and have multiple test cases
-- Submissions link users to problems with evaluation results
-- Tags provide many-to-many categorization for problems
+- Problems can be shared across multiple contests
+- Users can participate in contests and submit solutions
+- Submissions link users to specific problems within contests
+- Test cases validate submissions with expected outputs
+- Action logs track all system activities
 
-## 🔧 Development Guidelines
+## 🔧 Development
 
-### Code Style
+### Available Scripts
 
-- Follow NestJS conventions and best practices
-- Use TypeScript strictly with proper typing
-- Implement proper error handling and validation
-- Write comprehensive tests for new features
+```bash
+yarn start:dev      # Development with hot reload
+yarn start:debug    # Development with debug mode
+yarn build          # Production build
+yarn start:prod     # Production server
+yarn test           # Unit tests
+yarn test:e2e       # End-to-end tests
+yarn test:cov       # Test coverage
+yarn lint           # Code linting
+yarn format         # Code formatting
+```
 
 ### Adding New Features
 
-1. Create feature module in `/modules`
-2. Define DTOs in `/dto` subfolder
-3. Implement service logic with proper error handling
-4. Add controller endpoints with validation
-5. Write unit and integration tests
-6. Update API documentation
+1. **Create Module Structure**
 
-### Database Operations
+   ```bash
+   # Generate new module
+   nest g module modules/feature-name
+   nest g controller modules/feature-name
+   nest g service modules/feature-name
+   ```
 
-- Use Mongoose schemas for data modeling
-- Implement proper indexes for performance
-- Use transactions for data consistency
-- Add migration scripts for schema changes
+2. **Define DTOs and Schemas**
 
-## 🚦 Monitoring & Logging
+   - Create request/response DTOs in `/dto`
+   - Define MongoDB schema in `/schemas`
+   - Add validation and transformation rules
+
+3. **Implement Business Logic**
+
+   - Service layer with proper error handling
+   - Database operations with retry logic
+   - Integration with external services
+
+4. **Testing and Documentation**
+   - Unit tests for services
+   - Integration tests for controllers
+   - Update API documentation
+
+## 🚦 Monitoring & Health
 
 ### Health Checks
 
 - `GET /health` - Application health status
 - Database connectivity monitoring
 - Redis connection validation
+- External service health checks
 
-### Logging
+### Logging and Monitoring
 
-- Structured logging with Winston
+- Structured logging with Pino
 - Request/response logging
 - Error tracking and alerting
 - Performance metrics
+- Queue monitoring
+
+## 🔐 Security Features
+
+- **JWT Authentication**: Secure token-based authentication
+- **Role-based Access Control**: Granular permissions system
+- **Input Validation**: Comprehensive request validation
+- **Rate Limiting**: API rate limiting and abuse prevention
+- **Security Headers**: Helmet.js security headers
+- **CORS Configuration**: Configurable cross-origin requests
 
 ## 🤝 Contributing
 
@@ -270,29 +348,24 @@ yarn test:watch
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-### Code Review Process
+### Development Guidelines
 
-- All changes require peer review
-- Automated tests must pass
-- Follow coding standards and conventions
-- Update documentation for new features
+- Follow NestJS best practices and conventions
+- Use TypeScript strictly with proper typing
+- Implement comprehensive error handling
+- Write tests for new features
+- Update documentation for API changes
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the [UNLICENSED](LICENSE) - Private use only.
 
-## 👥 Team
+## 🏫 Project Information
 
-- **Development Team**: NEU Computer Science Department
-- **Maintainers**: [List maintainer contacts]
-- **Support**: [Support contact information]
-
-## 🔗 Related Projects
-
-- [Frontend Repository](link-to-frontend)
-- [Judge Engine](link-to-judge-engine)
-- [Documentation Site](link-to-docs)
+**Institution**: Northeastern University  
+**Department**: Computer Science  
+**Project Type**: Online Judge System Backend
 
 ---
 
-For detailed API documentation, visit the Swagger UI at `/api/docs` when running in development mode.
+_For detailed API documentation, visit the Swagger UI at `/api/docs` when running in development mode._
