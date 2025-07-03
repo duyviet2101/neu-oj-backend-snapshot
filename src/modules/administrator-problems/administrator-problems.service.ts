@@ -1,4 +1,10 @@
-import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  forwardRef,
+} from '@nestjs/common';
 import {
   RoleShareProblemEnum,
   StatusProblemEnum,
@@ -30,6 +36,7 @@ import { ListTestCasesReqDto } from '@/modules/test-cases/dto/list-test-cases.re
 import { UpdateTestCaseReqDto } from '@/modules/test-cases/dto/update-test-case.req.dto';
 import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.dto';
 import { LANGUAGE_MAP } from '@/constants/language.constant';
+import { AdministratorContestsService } from '@/modules/administrator-contests/administrator-contests.service';
 
 @Injectable()
 export class AdministratorProblemsService {
@@ -39,6 +46,8 @@ export class AdministratorProblemsService {
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
     @InjectModel(Problem.name) private problemModel: Model<Problem>,
     private readonly testCasesService: TestCasesService,
+    @Inject(forwardRef(() => AdministratorContestsService))
+    private readonly contestsService: AdministratorContestsService,
   ) {}
 
   async checkAuthorizedUser(
@@ -317,6 +326,12 @@ export class AdministratorProblemsService {
     await this.checkAuthorizedUser(id, userId, 'OWNER');
 
     try {
+      // Check if problem is being used in any contest
+      const isUsedInContest = await this.contestsService.findByProblem(id);
+      if (isUsedInContest) {
+        throw new ValidationException(ErrorCode.PROBLEM_USED_IN_CONTEST);
+      }
+
       await this.problemModel.findByIdAndDelete(id);
     } catch (error) {
       this.logger.error(

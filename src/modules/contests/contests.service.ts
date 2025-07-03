@@ -73,6 +73,12 @@ export class ContestsService {
       ],
     });
 
+    if (contest) {
+      contest.problems = contest.problems.filter(
+        (problem) => problem !== null && problem.problem !== null,
+      );
+    }
+
     const problems: object[] = [];
 
     for (let i = 0; i < contest.problems.length; i++) {

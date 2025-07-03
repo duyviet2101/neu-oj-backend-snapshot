@@ -193,6 +193,12 @@ export class AdministratorContestsService {
       _id: id,
     });
 
+    if (contest) {
+      contest.problems = contest.problems.filter(
+        (problem) => problem !== null && problem.problem !== null,
+      );
+    }
+
     const contestJson = omit(contest.toJSON({ flattenObjectIds: true }), []);
 
     return plainToInstance(
@@ -202,6 +208,14 @@ export class AdministratorContestsService {
       },
       { enableCircularCheck: true },
     );
+  }
+
+  async findByProblem(id: string): Promise<boolean> {
+    const contest = await this.contestModel.findOne({
+      'problems.problem': id,
+    });
+
+    return !!contest;
   }
 
   async update(

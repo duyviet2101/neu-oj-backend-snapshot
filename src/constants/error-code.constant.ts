@@ -7,6 +7,7 @@ export enum ErrorCode {
   V002 = 'user_validation_is_invalid',
 
   PROBLEM_NOT_FOUND = 'problem_not_found',
+  PROBLEM_USED_IN_CONTEST = 'problem_used_in_contest',
 
   TEST_CASE_NOT_FOUND = 'test_case_not_found',
 
