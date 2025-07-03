@@ -5,10 +5,32 @@ class UserInfo {
   _id: string;
 
   @Expose()
-  username: string;
+  name: string;
 
   @Expose()
   email: string;
+}
+
+class ContestInfo {
+  @Expose()
+  _id: string;
+
+  @Expose()
+  name: string;
+
+  @Expose()
+  slug: string;
+}
+
+class ProblemInfo {
+  @Expose()
+  _id: string;
+
+  @Expose()
+  name: string;
+
+  @Expose()
+  slug: string;
 }
 
 @Exclude()
@@ -17,10 +39,12 @@ export class ActionLogResDto {
   _id: string;
 
   @Expose()
-  contestId: string;
+  @Type(() => ContestInfo)
+  contest: ContestInfo;
 
   @Expose()
-  problemId: string;
+  @Type(() => ProblemInfo)
+  problem: ProblemInfo | null;
 
   @Expose()
   type: string;

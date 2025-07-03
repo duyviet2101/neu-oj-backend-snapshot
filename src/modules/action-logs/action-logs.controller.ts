@@ -17,11 +17,10 @@ export class ActionLogsController {
     return await this.actionLogsService.createActionLog(dto, userToken.id);
   }
 
-  @Get('contest/:contestId')
+  @Get('contest/:contestSlug')
   async getByContestSlug(
-    @Param('contestId') contestSlug: string,
+    @Param('contestSlug') contestSlug: string,
   ): Promise<ActionLogResDto[]> {
-    // TODO: Add role-based authorization here to ensure only admins can access
     return await this.actionLogsService.getActionLogsByContestSlug(contestSlug);
   }
 }

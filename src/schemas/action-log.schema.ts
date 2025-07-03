@@ -24,6 +24,7 @@ export class ActionLog {
   @Prop({
     type: MongooseSchema.Types.ObjectId,
     ref: Problem.name,
+    required: false,
   })
   problem: MongooseSchema.Types.ObjectId;
 

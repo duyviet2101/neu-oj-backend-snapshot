@@ -1,14 +1,13 @@
-import { IsEnum, IsMongoId, IsString } from 'class-validator';
+import { IsEnum, IsOptional, IsString } from 'class-validator';
 import { ActionTypeEnum } from '@/constants/entity.enum.constant';
 
 export class AddLogReqDto {
   @IsString()
-  @IsMongoId()
-  readonly contestId: string;
+  readonly contestSlug: string;
 
   @IsString()
-  @IsMongoId()
-  readonly problemId: string;
+  @IsOptional()
+  readonly problemSlug?: string;
 
   @IsString()
   @IsEnum(ActionTypeEnum)

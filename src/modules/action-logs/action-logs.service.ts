@@ -23,26 +23,31 @@ export class ActionLogsService {
   ): Promise<ActionLogResDto> {
     try {
       const newLog = await this.actionLogModel.create({
-        contest: dto.contestId,
-        problem: dto.problemId,
+        contest: convertSlugToId(dto.contestSlug),
+        problem: dto.problemSlug ? convertSlugToId(dto.problemSlug) : undefined,
         user: userId,
         type: dto.type,
       });
 
       await newLog.save();
 
-      const actionLogRes = plainToInstance(
-        ActionLogResDto,
-        newLog.toJSON({ flattenObjectIds: true }),
-        { enableImplicitConversion: true },
-      );
+      // Sử dụng lean query để tránh autopopulate
+      const populatedLog = await this.actionLogModel
+        .findById(newLog._id)
+        .lean()
+        .populate('user', 'name email')
+        .populate('contest', 'name slug')
+        .populate('problem', 'name slug')
+        .exec();
 
-      // Emit real-time notification to admin clients
-      this.actionLogsGateway.notifyAdminNewActionLog(dto.contestId, {
-        ...actionLogRes,
-        userId,
-        timestamp: new Date(),
+      const actionLogRes = plainToInstance(ActionLogResDto, populatedLog, {
+        enableImplicitConversion: true,
       });
+
+      this.actionLogsGateway.notifyAdminNewActionLog(
+        convertSlugToId(dto.contestSlug),
+        actionLogRes,
+      );
 
       return actionLogRes;
     } catch (error) {
@@ -59,16 +64,17 @@ export class ActionLogsService {
 
       const logs = await this.actionLogModel
         .find({ contest: contestId })
-        .populate('user', 'username email')
+        .lean()
+        .populate('user', 'name email')
+        .populate('contest', 'name slug')
+        .populate('problem', 'name slug')
         .sort({ createdAt: -1 })
         .exec();
 
       return logs.map((log) =>
-        plainToInstance(
-          ActionLogResDto,
-          log.toJSON({ flattenObjectIds: true }),
-          { enableImplicitConversion: true },
-        ),
+        plainToInstance(ActionLogResDto, log, {
+          enableImplicitConversion: true,
+        }),
       );
     } catch (error) {
       console.error('Error getting action logs by contest ID:', error);

@@ -4,6 +4,8 @@ import { ActionLogsService } from './action-logs.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ActionLog, ActionLogSchema } from '@/schemas/action-log.schema';
 import { ActionLogsGateway } from '@/modules/action-logs/action-logs.gateway';
+import { AuthModule } from '@/modules/auth/auth.module';
+import { WsAuthGuard } from '@/guards/ws-auth.guard';
 
 @Module({
   imports: [
@@ -13,9 +15,10 @@ import { ActionLogsGateway } from '@/modules/action-logs/action-logs.gateway';
         schema: ActionLogSchema,
       },
     ]),
+    AuthModule,
   ],
   controllers: [ActionLogsController],
-  providers: [ActionLogsService, ActionLogsGateway],
+  providers: [ActionLogsService, ActionLogsGateway, WsAuthGuard],
   exports: [ActionLogsService, ActionLogsGateway],
 })
 export class ActionLogsModule {}

@@ -25,6 +25,12 @@ class EnvironmentVariablesValidator {
   @IsOptional()
   APP_PORT: number;
 
+  @IsInt()
+  @Min(0)
+  @Max(65535)
+  @IsOptional()
+  SOCKET_PORT: number;
+
   @IsBoolean()
   @IsOptional()
   APP_DEBUG: boolean;
@@ -65,6 +71,9 @@ export default registerAs<AppConfig>('app', () => {
   return {
     nodeEnv: process.env.NODE_ENV || Environment.DEVELOPMENT,
     port,
+    socketPort: process.env.SOCKET_PORT
+      ? parseInt(process.env.SOCKET_PORT, 10)
+      : 8019,
     debug: process.env.APP_DEBUG === 'true',
     corsOrigin: getCorsOrigin(),
     redisUrl: process.env.REDIS_URL,
@@ -75,7 +84,7 @@ export default registerAs<AppConfig>('app', () => {
   };
 });
 
-function getCorsOrigin() {
+export function getCorsOrigin() {
   const corsOrigin = process.env.APP_CORS_ORIGIN;
   if (corsOrigin === 'true') return true;
   if (corsOrigin === '*') return '*';
