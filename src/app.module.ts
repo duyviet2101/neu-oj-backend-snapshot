@@ -22,6 +22,7 @@ import { createKeyv } from '@keyv/redis';
 import { CacheableMemory, Keyv } from 'cacheable';
 import { ActionLogsModule } from './modules/action-logs/action-logs.module';
 import { BullModule } from '@nestjs/bullmq';
+import { ReportsModule } from './modules/reports/reports.module';
 
 @Module({
   imports: [
@@ -107,6 +108,7 @@ import { BullModule } from '@nestjs/bullmq';
     AdministratorContestsModule,
     AdministratorProblemsModule,
     ActionLogsModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}

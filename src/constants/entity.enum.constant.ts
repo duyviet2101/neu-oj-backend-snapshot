@@ -70,3 +70,31 @@ export enum ActionTypeEnum {
   EXIT_FULLSCREEN = 'exit_fullscreen',
   WINDOW_SWITCH = 'window_switch',
 }
+
+export enum ReportCategoryEnum {
+  UI_BUG = 'ui-bug',
+  FUNCTIONALITY = 'functionality',
+  PERFORMANCE = 'performance',
+  SECURITY = 'security',
+  DATA_ERROR = 'data-error',
+  LOGIN_ISSUE = 'login-issue',
+  SUBMISSION_ERROR = 'submission-error',
+  CONTEST_ISSUE = 'contest-issue',
+  MOBILE_ISSUE = 'mobile-issue',
+  OTHER = 'other',
+}
+
+export enum ReportPriorityEnum {
+  LOW = 'low',
+  MEDIUM = 'medium',
+  HIGH = 'high',
+  CRITICAL = 'critical',
+}
+
+export enum ReportStatusEnum {
+  PENDING = 'pending',
+  IN_PROGRESS = 'in_progress',
+  RESOLVED = 'resolved',
+  CLOSED = 'closed',
+  REJECTED = 'rejected',
+}
