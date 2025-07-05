@@ -39,7 +39,7 @@ export class ReportsController {
     @CurrentUser() user?: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<ReportResDto>> {
     // For now, assume non-admin users. Admin check can be added later
-    const isAdmin = false; // TODO: Implement admin role check
+    const isAdmin = true; // TODO: Implement admin role check
     return this.reportsService.findMany(query, user?.id, isAdmin);
   }
 
