@@ -69,6 +69,7 @@ export enum ActionTypeEnum {
   TAB_SWITCH = 'tab_switch',
   EXIT_FULLSCREEN = 'exit_fullscreen',
   WINDOW_SWITCH = 'window_switch',
+  PAGE_NAVIGATION = 'page_navigation',
 }
 
 export enum ReportCategoryEnum {
