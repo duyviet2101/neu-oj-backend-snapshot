@@ -70,6 +70,7 @@ export class SubmissionsService {
   ): Promise<RunCodeAsyncResDto | RunCodeSyncResDto> {
     const {
       source_code,
+      additional_files,
       language_id,
       base64_encoded,
       wait,
@@ -83,6 +84,7 @@ export class SubmissionsService {
         'post',
         {
           source_code,
+          additional_files,
           language_id,
           stdin,
           expected_output,

@@ -6,10 +6,17 @@ import {
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { Xor } from '@/decorators/validators/xor.decorator';
 
+@Xor('source_code', 'additional_files')
 export class RunCodeReqDto {
   @IsString()
-  source_code: string;
+  @IsOptional()
+  source_code?: string;
+
+  @IsString()
+  @IsOptional()
+  additional_files?: string;
 
   @Type(() => Number)
   @IsNumber()
