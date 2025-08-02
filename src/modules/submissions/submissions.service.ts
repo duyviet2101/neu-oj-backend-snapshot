@@ -732,12 +732,19 @@ export class SubmissionsService {
     method: 'get' | 'post',
     data?: any,
     config?: any,
+    timeout?: number = 600000,
   ): Promise<any> {
     try {
       let response;
+
+      const requestConfig = {
+        ...config,
+        timeout,
+      };
+
       if (method === 'get') {
         response = await firstValueFrom(
-          this.httpService.get(endpoint, config).pipe(
+          this.httpService.get(endpoint, requestConfig).pipe(
             catchError((error) => {
               this.logger.error(
                 `API call error: ${error.message}`,
@@ -749,7 +756,7 @@ export class SubmissionsService {
         );
       } else {
         response = await firstValueFrom(
-          this.httpService.post(endpoint, data, config).pipe(
+          this.httpService.post(endpoint, data, requestConfig).pipe(
             catchError((error) => {
               this.logger.error(
                 `API call error: ${error.message}`,
