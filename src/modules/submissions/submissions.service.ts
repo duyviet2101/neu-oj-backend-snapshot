@@ -732,7 +732,7 @@ export class SubmissionsService {
     method: 'get' | 'post',
     data?: any,
     config?: any,
-    timeout?: number = 600000,
+    timeout: number = 600000,
   ): Promise<any> {
     try {
       let response;
