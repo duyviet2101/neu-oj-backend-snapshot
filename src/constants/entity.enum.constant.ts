@@ -59,6 +59,11 @@ export enum AccountStatusEnum {
   INACTIVE = 'inactive',
 }
 
+export enum LoginTypeEnum {
+  EMAIL = 'email',
+  MICROSOFT = 'microsoft',
+}
+
 export enum TypeTestCaseSubmission {
   DEFAULT = 'default',
   CUSTOM_INPUT = 'custom_input',

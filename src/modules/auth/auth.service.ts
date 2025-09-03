@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '@/schemas/user.schema';
 import { Model } from 'mongoose';
@@ -21,7 +21,9 @@ import { JwtRefreshPayloadType } from '@/modules/auth/types/jwt-refresh-payload.
 import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
-import { Inject } from '@nestjs/common';
+import axios from 'axios';
+import { LoginMSReqDto } from '@/modules/auth/dto/login-ms.req.dto';
+import { LoginTypeEnum } from '@/constants/entity.enum.constant';
 
 type Token = Branded<
   {
@@ -78,7 +80,10 @@ export class AuthService {
     );
   }
 
-  async register(dto: RegisterReqDto): Promise<RegisterResDto> {
+  async register(
+    dto: RegisterReqDto,
+    loginType = LoginTypeEnum.EMAIL,
+  ): Promise<RegisterResDto> {
     const { email, password, name } = dto;
 
     const isExistUser = await this.userModel.exists({
@@ -94,6 +99,7 @@ export class AuthService {
       email,
       password,
       name,
+      loginType: loginType,
     });
 
     await user.save();
@@ -111,6 +117,54 @@ export class AuthService {
       },
       { excludeExtraneousValues: true },
     );
+  }
+
+  async loginMicrosoft({
+    token: msToken,
+  }: LoginMSReqDto): Promise<LoginResDto> {
+    try {
+      const response = await axios.get(`https://graph.microsoft.com/v1.0/me`, {
+        headers: {
+          Authorization: `Bearer ${msToken}`,
+          'Content-Type': 'application/json',
+        },
+        timeout: 10000,
+      });
+
+      const { displayName: name, mail: email } = response.data;
+
+      const user = await this.userModel.findOne({
+        email,
+      });
+      if (!user) {
+        return await this.register(
+          {
+            email,
+            name,
+            password: 'microsoft-oauth',
+          },
+          LoginTypeEnum.MICROSOFT,
+        );
+      }
+      const userId = user._id.toString();
+      const token = await this.getOrCreateToken(userId);
+
+      return plainToInstance(
+        LoginResDto,
+        {
+          user: {
+            ...user.toJSON({ flattenObjectIds: true }),
+          },
+          ...token,
+        },
+        { excludeExtraneousValues: true },
+      );
+
+      return new LoginResDto();
+    } catch (error: any) {
+      console.error('Error during MS365 login:', error);
+      throw new UnauthorizedException('Microsoft login failed');
+    }
   }
 
   async refreshToken(dto: RefreshReqDto): Promise<LoginResDto> {
