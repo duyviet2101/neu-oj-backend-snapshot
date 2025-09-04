@@ -9,6 +9,8 @@ import {
 } from '@/constants/entity.enum.constant';
 import { User, UserDocument } from '@/schemas/user.schema';
 import { TestCase } from '@/schemas/test-case.schema';
+import { ValidationException } from '@/exceptions/validation.exception';
+import { ErrorCode } from '@/constants/error-code.constant';
 
 type SharedWith = {
   user: UserDocument;
@@ -193,4 +195,32 @@ ProblemSchema.pre<ProblemDocument>('save', function (next) {
     });
   }
   next();
+});
+
+ProblemSchema.post(['deleteOne', 'findOneAndDelete'], async function (doc) {
+  if (doc) {
+    const TestCaseModel = this.model.db.model('TestCase');
+    try {
+      await TestCaseModel.deleteMany({ problem: doc._id });
+    } catch (error) {
+      console.error('Error deleting test cases:', error);
+    }
+  }
+});
+
+ProblemSchema.pre(['deleteOne', 'findOneAndDelete'], async function (next) {
+  const ContestModel = this.model.db.model('Contest');
+  const doc = await this.model.findOne(this.getQuery());
+
+  try {
+    const contests = await ContestModel.exists({
+      'problems.problem': doc._id,
+    });
+    if (contests) {
+      next(new ValidationException(ErrorCode.PROBLEM_USED_IN_CONTEST));
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
 });

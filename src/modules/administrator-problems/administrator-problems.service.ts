@@ -1,9 +1,9 @@
 import {
   ForbiddenException,
+  forwardRef,
   Inject,
   Injectable,
   Logger,
-  forwardRef,
 } from '@nestjs/common';
 import {
   RoleShareProblemEnum,
@@ -326,11 +326,11 @@ export class AdministratorProblemsService {
     await this.checkAuthorizedUser(id, userId, 'OWNER');
 
     try {
-      // Check if problem is being used in any contest
-      const isUsedInContest = await this.contestsService.findByProblem(id);
-      if (isUsedInContest) {
-        throw new ValidationException(ErrorCode.PROBLEM_USED_IN_CONTEST);
-      }
+      // Check if problem is being used in any contest - dont need anymore, delete cascade in problem.schema
+      // const isUsedInContest = await this.contestsService.findByProblem(id);
+      // if (isUsedInContest) {
+      //   throw new ValidationException(ErrorCode.PROBLEM_USED_IN_CONTEST);
+      // }
 
       await this.problemModel.findByIdAndDelete(id);
     } catch (error) {
