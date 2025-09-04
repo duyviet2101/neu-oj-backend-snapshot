@@ -466,6 +466,10 @@ export class AdministratorContestsService {
       throw new ValidationException(ErrorCode.CONTEST_NOT_FOUND);
     }
 
+    contest.signUps = contest.signUps.filter(
+      (signup) => !!signup.user && !!signup.user._id,
+    );
+
     return contest;
   }
 
