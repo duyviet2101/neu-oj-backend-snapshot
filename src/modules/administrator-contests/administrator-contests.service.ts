@@ -521,7 +521,9 @@ export class AdministratorContestsService {
     // );
 
     // Extract user IDs from signups
-    const userIds = contest.signUps.map((item) => item.user._id);
+    const userIds = contest.signUps
+      .map((item) => item?.user?._id)
+      .filter((id) => !!id);
 
     if (userIds.length === 0) {
       return { data: [] };
