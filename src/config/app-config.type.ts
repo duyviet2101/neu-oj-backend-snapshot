@@ -9,4 +9,9 @@ export type AppConfig = {
   corsOrigin: boolean | string | RegExp | (string | RegExp)[];
   judgeApiUrl: string;
   judgeAuthToken: string;
+  minioEndpoint?: string;
+  minioPort?: number;
+  minioAccessKey?: string;
+  minioSecretKey?: string;
+  minioPublicUrl?: string;
 };

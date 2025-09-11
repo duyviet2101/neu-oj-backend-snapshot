@@ -23,6 +23,7 @@ import { CacheableMemory, Keyv } from 'cacheable';
 import { ActionLogsModule } from './modules/action-logs/action-logs.module';
 import { BullModule } from '@nestjs/bullmq';
 import { ReportsModule } from './modules/reports/reports.module';
+import { FilesModule } from './modules/files/files.module';
 
 @Module({
   imports: [
@@ -109,6 +110,7 @@ import { ReportsModule } from './modules/reports/reports.module';
     AdministratorProblemsModule,
     ActionLogsModule,
     ReportsModule,
+    FilesModule,
   ],
 })
 export class AppModule {}

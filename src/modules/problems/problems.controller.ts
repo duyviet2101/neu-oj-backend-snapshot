@@ -1,16 +1,22 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
+import { ProblemsService } from '@/modules/problems/problems.service';
+import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
+import { CurrentUser } from '@/decorators/current-user.decorator';
+import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
+import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
+import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 
 @Controller('problems')
 export class ProblemsController {
-  // constructor(private readonly problemsService: ProblemsService) {}
-  // @Get()
-  // async findMany(
-  //   @Query() reqDto: ListProblemReqDto,
-  //   @CurrentUser() userToken: JwtPayloadType,
-  // ): Promise<OffsetPaginatedDto<ProblemResDto>> {
-  //   const userId = userToken.id;
-  //   return this.problemsService.findMany(reqDto, userId);
-  // }
+  constructor(private readonly problemsService: ProblemsService) {}
+  @Get()
+  async findMany(
+    @Query() reqDto: ListProblemReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<OffsetPaginatedDto<ProblemResDto>> {
+    const userId = userToken.id;
+    return this.problemsService.findMany(reqDto, userId);
+  }
   //
   // @Get(':slug')
   // async findOne(

@@ -5,15 +5,16 @@ import { type AllConfigType } from '@/config/config.type';
 import helmet from 'helmet';
 import compression from 'compression';
 import { GlobalExceptionFilter } from '@/filters/global-exception.filter';
+import { AuthGuard } from '@/guards/auth.guard';
+import { AuthService } from '@/modules/auth/auth.service';
+import { Logger } from 'nestjs-pino';
+import bodyParser from 'body-parser';
 import {
   HttpStatus,
   UnprocessableEntityException,
   ValidationError,
   ValidationPipe,
 } from '@nestjs/common';
-import { AuthGuard } from '@/guards/auth.guard';
-import { AuthService } from '@/modules/auth/auth.service';
-import { Logger } from 'nestjs-pino';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -25,6 +26,20 @@ async function bootstrap() {
   app.use(helmet());
 
   app.use(compression());
+
+  app.use(
+    bodyParser.json({
+      limit: '50mb',
+      type: ['application/json', 'text/plain'],
+    }),
+  );
+  app.use(
+    bodyParser.urlencoded({
+      limit: '50mb',
+      extended: true,
+      type: 'application/x-www-form-urlencoded',
+    }),
+  );
 
   const configService = app.get(ConfigService<AllConfigType>);
   const reflector = app.get(Reflector);

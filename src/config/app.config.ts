@@ -56,6 +56,23 @@ class EnvironmentVariablesValidator {
 
   @IsString()
   JUDGE_AUTH_TOKEN: string;
+
+  @IsString()
+  MINIO_ENDPOINT: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(65535)
+  MINIO_PORT: number;
+
+  @IsString()
+  MINIO_ACCESS_KEY: string;
+
+  @IsString()
+  MINIO_SECRET_KEY: string;
+
+  @IsString()
+  MINIO_PUBLIC_URL: string;
 }
 
 export default registerAs<AppConfig>('app', () => {
@@ -81,6 +98,13 @@ export default registerAs<AppConfig>('app', () => {
     logService: process.env.APP_LOG_SERVICE || LogService.CONSOLE,
     judgeApiUrl: process.env.JUDGE_API_URL,
     judgeAuthToken: process.env.JUDGE_AUTH_TOKEN,
+    minioEndpoint: process.env.MINIO_ENDPOINT,
+    minioPort: process.env.MINIO_PORT
+      ? parseInt(process.env.MINIO_PORT, 10)
+      : undefined,
+    minioPublicUrl: process.env.MINIO_PUBLIC_URL,
+    minioAccessKey: process.env.MINIO_ACCESS_KEY,
+    minioSecretKey: process.env.MINIO_SECRET_KEY,
   };
 });
 
