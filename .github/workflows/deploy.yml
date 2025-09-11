@@ -43,7 +43,7 @@ jobs:
           echo "MAX_ATTEMPTS=${{secrets.MAX_ATTEMPTS}}" >> .env
           echo "BACKOFF_DELAY_MS=${{secrets.BACKOFF_DELAY_MS}}" >> .env
           echo "JOB_TIMEOUT_MS=${{secrets.JOB_TIMEOUT_MS}}" >> .env
-          echo "MINIO_ENPOINT=${{secrets.MINIO_ENDPOINT}}" >> .env
+          echo "MINIO_ENDPOINT=${{secrets.MINIO_ENDPOINT}}" >> .env
           echo "MINIO_PORT=${{secrets.MINIO_PORT}}" >> .env
           echo "MINIO_PUBLIC_URL=${{secrets.MINIO_PUBLIC_URL}}" >> .env
           echo "MINIO_ACCESS_KEY=${{secrets.MINIO_ACCESS_KEY}}" >> .env
