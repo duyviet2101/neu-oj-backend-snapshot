@@ -256,7 +256,7 @@ export class ContestsService {
         throw new NotFoundException(`user_not_signed_up`);
       }
 
-      if (signedUp.isLeaved) {
+      if (signedUp.isLeaved && contest.monitoring) {
         throw new NotFoundException(`user_has_left_contest`);
       }
 
