@@ -1,5 +1,7 @@
 import {
   ForbiddenException,
+  forwardRef,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -42,6 +44,11 @@ import { Queue } from 'bullmq';
 import { PrepareTestCaseJobData } from './submissions-queue.processor';
 import { ConfigService } from '@nestjs/config';
 import { AllConfigType } from '@/config/config.type';
+import {
+  ProblemSubmission,
+  ProblemSubmissionDocument,
+} from '@/schemas/problem-submission.schema';
+import { Order } from '@/constants/app.constant';
 
 @Injectable()
 export class SubmissionsService {
@@ -57,7 +64,10 @@ export class SubmissionsService {
     @InjectModel(Submission.name)
     private readonly submissionModel: Model<Submission>,
     @InjectModel(TestCase.name) private readonly testCaseModel: Model<TestCase>,
+    @InjectModel(ProblemSubmission.name)
+    private readonly problemSubmissionModel: Model<ProblemSubmission>,
     private readonly httpService: HttpService,
+    @Inject(forwardRef(() => AdministratorContestsService))
     private readonly administratorContestsService: AdministratorContestsService,
     private readonly contestsService: ContestsService,
     private readonly usersService: UsersService,
@@ -269,7 +279,8 @@ export class SubmissionsService {
     dto: CreateSubmissionReqDto,
     userId: string,
   ): Promise<SubmissionResDto> {
-    await this.contestsService.checkValidContest(dto.contestId);
+    if (dto.inContest)
+      await this.contestsService.checkValidContest(dto.contestId, userId);
 
     const { testCases, tokens } =
       dto?.isMultipleFiles === false
@@ -289,6 +300,8 @@ export class SubmissionsService {
     });
 
     await submission.save();
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     await submission.populate(['testCases.testCase', 'user']);
 
     return plainToInstance(SubmissionResDto, submission, {
@@ -352,10 +365,9 @@ export class SubmissionsService {
     isTest: boolean;
     status: StatusSubmissionEnum;
   }) {
-    return new this.submissionModel({
+    const data = {
       ...dto,
       problem: dto.problemId,
-      contest: dto.contestId,
       language: {
         id: dto.language.id,
         name: dto.language.name,
@@ -373,6 +385,15 @@ export class SubmissionsService {
       })),
       isTest,
       status,
+    };
+
+    if (!dto.inContest) {
+      return new this.problemSubmissionModel(data);
+    }
+
+    return new this.submissionModel({
+      ...data,
+      contest: dto.contestId,
     });
   }
 
@@ -384,6 +405,85 @@ export class SubmissionsService {
     )
       ? StatusSubmissionEnum.Accepted
       : StatusSubmissionEnum.WrongAnswer;
+  }
+
+  async getSubmissionsProblem(
+    slug: string,
+    userId: string,
+  ): Promise<OffsetPaginatedDto<SubmissionResDto>> {
+    const filter = {
+      problem: convertSlugToId(slug) || undefined,
+      user: ensureObjectId(userId) || undefined,
+      isTest: false,
+    };
+
+    // Remove undefined fields
+    Object.keys(filter).forEach(
+      (key) => filter[key] === undefined && delete filter[key],
+    );
+
+    const [submissions, countResult] = await Promise.all([
+      this.problemSubmissionModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .populate(['testCases.testCase'])
+        .lean(),
+      this.submissionModel.countDocuments(filter),
+    ]);
+
+    const metaDto = new OffsetPaginationDto(countResult, {
+      limit: countResult,
+      offset: 0,
+      page: 1,
+      order: Order.DESC,
+    });
+
+    return new OffsetPaginatedDto(
+      plainToInstance(SubmissionResDto, submissions, {
+        enableCircularCheck: true,
+      }),
+      metaDto,
+    );
+  }
+
+  async getSubmissionProblem(
+    submissionId: string,
+    userId: string,
+  ): Promise<SubmissionResDto> {
+    await this.updateSubmissionStatus(submissionId, undefined, false);
+
+    const submission = await this.problemSubmissionModel
+      .findById(submissionId)
+      .populate(['testCases.testCase', 'user', 'problem'])
+      .lean();
+
+    if (!submission) {
+      throw new ValidationException(ErrorCode.SUBMISSION_NOT_FOUND);
+    }
+
+    if (submission.user._id.toString() === userId) {
+      return plainToInstance(SubmissionResDto, submission, {
+        enableCircularCheck: true,
+      });
+    }
+
+    // If no contest or user is not owner of submission and not contest admin
+    this.logger.warn(
+      `User ${userId} is not the owner of submission ${submissionId} and no contest permissions apply.`,
+    );
+    throw new ForbiddenException();
+  }
+
+  async countSolvedProblems(userId: string) {
+    const filter: FilterQuery<ProblemSubmissionDocument> = {
+      user: ensureObjectId(userId),
+      status: StatusSubmissionEnum.Accepted,
+      isTest: false,
+    };
+
+    const count = await this.problemSubmissionModel.distinct('problem', filter);
+
+    return count.length;
   }
 
   async getSubmission(
@@ -534,13 +634,20 @@ export class SubmissionsService {
   async updateSubmissionStatus(
     submissionId: string,
     userId?: string,
+    inContest = true,
   ): Promise<SubmissionResDto> {
     const queries: any = { _id: submissionId };
     if (userId) {
       queries['user'] = userId;
     }
 
-    const submission = await this.submissionModel.findOne(queries);
+    let submission;
+
+    if (inContest) {
+      submission = await this.submissionModel.findOne(queries);
+    } else {
+      submission = await this.problemSubmissionModel.findOne(queries);
+    }
     if (!submission)
       throw new ValidationException(ErrorCode.SUBMISSION_NOT_FOUND);
 

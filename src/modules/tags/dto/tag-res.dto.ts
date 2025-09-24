@@ -1,4 +1,6 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
+import { UserResDto } from '@/modules/users/dto/user.res.dto';
+import { ValidateNested } from 'class-validator';
 
 @Exclude()
 export class TagResDto {
@@ -10,6 +12,17 @@ export class TagResDto {
 
   @Expose()
   slug: string;
+
+  @Expose()
+  count?: number;
+
+  @Expose()
+  solvedCount?: number;
+
+  @Expose()
+  @Type(() => UserResDto)
+  @ValidateNested()
+  createdBy: UserResDto;
 
   @Expose()
   createdAt: Date;

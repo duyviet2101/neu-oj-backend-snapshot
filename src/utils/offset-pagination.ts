@@ -11,6 +11,9 @@ export async function paginate<T>(
     takeAll: boolean;
     populate?: string;
     projection?: any;
+    sort?: {
+      [key: string]: 1 | -1;
+    };
   }>,
 ): Promise<[HydratedDocument<T>[], OffsetPaginationDto]> {
   const builder = model.find(filter);
@@ -22,6 +25,11 @@ export async function paginate<T>(
   }
   if (options?.projection) {
     builder.select(options.projection);
+  }
+  if (options?.sort) {
+    builder.sort(options.sort);
+  } else {
+    builder.sort({ createdAt: -1 });
   }
 
   const entities: HydratedDocument<T>[] = await builder.exec();

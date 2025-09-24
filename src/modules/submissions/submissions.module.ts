@@ -12,11 +12,16 @@ import { ContestsModule } from '@/modules/contests/contests.module';
 import { BullModule } from '@nestjs/bullmq';
 import { SubmissionsQueueProcessor } from './submissions-queue.processor';
 import { UsersModule } from '@/modules/users/users.module';
+import {
+  ProblemSubmission,
+  ProblemSubmissionSchema,
+} from '@/schemas/problem-submission.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Submission.name, schema: SubmissionSchema },
+      { name: ProblemSubmission.name, schema: ProblemSubmissionSchema },
     ]),
     HttpModule.registerAsync({
       imports: [ConfigModule],
@@ -41,6 +46,6 @@ import { UsersModule } from '@/modules/users/users.module';
   ],
   controllers: [SubmissionsController],
   providers: [SubmissionsService, SubmissionsQueueProcessor],
-  exports: [MongooseModule],
+  exports: [SubmissionsService],
 })
 export class SubmissionsModule {}

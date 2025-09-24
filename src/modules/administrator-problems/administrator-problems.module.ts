@@ -14,7 +14,7 @@ import { AdministratorContestsModule } from '@/modules/administrator-contests/ad
       { name: Problem.name, schema: ProblemSchema },
       { name: TestCase.name, schema: TestCaseSchema },
     ]),
-    TagsModule,
+    forwardRef(() => TagsModule),
     TestCasesModule,
     forwardRef(() => AdministratorContestsModule),
   ],

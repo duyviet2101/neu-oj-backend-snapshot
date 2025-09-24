@@ -104,3 +104,9 @@ export enum ReportStatusEnum {
   CLOSED = 'closed',
   REJECTED = 'rejected',
 }
+
+export enum ProblemDifficultyEnum {
+  EASY = 'easy',
+  MEDIUM = 'medium',
+  HARD = 'hard',
+}

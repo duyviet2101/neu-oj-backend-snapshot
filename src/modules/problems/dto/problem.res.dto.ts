@@ -1,6 +1,6 @@
 import { Exclude, Expose, Type } from 'class-transformer';
-import { TagDocument } from '@/schemas/tag.schema';
 import {
+  ProblemDifficultyEnum,
   RoleShareProblemEnum,
   StatusProblemEnum,
   StatusSubmissionEnum,
@@ -8,6 +8,7 @@ import {
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { IsEnum, ValidateNested } from 'class-validator';
 import { TestCaseResDto } from '@/modules/test-cases/dto/test-case.res.dto';
+import { TagResDto } from '@/modules/tags/dto/tag-res.dto';
 
 export class FileNodeResDto {
   @Expose()
@@ -87,7 +88,11 @@ export class ProblemResDto {
 
   @Expose()
   @ValidateNested()
-  tags: TagDocument[];
+  @Type(() => TagResDto)
+  tags: TagResDto[];
+
+  @Expose()
+  difficulty: ProblemDifficultyEnum;
 
   @Expose()
   ACPercent: number;

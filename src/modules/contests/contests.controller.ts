@@ -31,4 +31,12 @@ export class ContestsController {
   ) {
     return this.contestsService.signUpContest(slug, userToken.id);
   }
+
+  @Post(':slug/leave')
+  async leaveContest(
+    @Param('slug') slug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.contestsService.leaveContest(slug, userToken.id);
+  }
 }

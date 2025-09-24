@@ -74,13 +74,18 @@ export class Language {
 }
 
 export class CreateSubmissionReqDto {
+  @IsBoolean()
+  @IsOptional()
+  inContest?: boolean = true;
+
   @IsString()
   @IsMongoId()
   problemId: string;
 
   @IsString()
   @IsMongoId()
-  contestId: string;
+  @IsOptional()
+  contestId?: string;
 
   @IsBoolean()
   isMultipleFiles: boolean;

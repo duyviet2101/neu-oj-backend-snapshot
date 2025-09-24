@@ -10,11 +10,11 @@ import { paginate } from '@/utils/offset-pagination';
 import { StatusProblemEnum } from '@/constants/entity.enum.constant';
 import { ValidationException } from '@/exceptions/validation.exception';
 import { ErrorCode } from '@/constants/error-code.constant';
-import { TestCasesService } from '@/modules/test-cases/test-cases.service';
 import convertSlugToId from '@/helpers/convertSlugToId';
-import { withDatabaseRetry } from '@/utils/database-retry';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
+import { TestCase } from '@/schemas/test-case.schema';
+import { ProblemSubmission } from '@/schemas/problem-submission.schema';
 
 @Injectable()
 export class ProblemsService {
@@ -25,33 +25,35 @@ export class ProblemsService {
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
     @InjectModel(Problem.name)
     private problemModel: Model<Problem>,
-    private readonly testCasesService: TestCasesService,
+    @InjectModel(TestCase.name)
+    private testCaseModel: Model<TestCase>,
+    @InjectModel(ProblemSubmission.name)
+    private problemSubmissionModel: Model<ProblemSubmission>,
   ) {}
 
   async findMany(
     reqDto: ListProblemReqDto,
     userId: string,
   ): Promise<OffsetPaginatedDto<ProblemResDto>> {
+    this._userId = userId;
     try {
       const queries: FilterQuery<Problem> = {
         $or: [
           {
-            'sharedWith.user': userId,
-          },
-          {
-            createdBy: userId,
-          },
-          {
             status: StatusProblemEnum.PUBLIC,
           },
         ],
-        status: {
-          $ne: StatusProblemEnum.DRAFT,
-        },
       };
 
       if (reqDto.q) {
-        queries.$text = { $search: reqDto.q };
+        queries.$or = [
+          // { $text: { $search: reqDto.q } },
+          { name: { $regex: reqDto.q, $options: 'i' } },
+        ];
+      }
+
+      if (reqDto.tag) {
+        queries.tags = convertSlugToId(reqDto.tag);
       }
 
       const projection = {
@@ -62,6 +64,7 @@ export class ProblemsService {
         createdBy: 1,
         createdAt: 1,
         updatedAt: 1,
+        tags: 1,
       };
 
       const [entities, metaDto] = await paginate<Problem>(
@@ -70,19 +73,42 @@ export class ProblemsService {
         queries,
         {
           skipCount: false,
-          takeAll: false,
-          projection,
+          takeAll: reqDto.takeAll ?? false,
+          projection: reqDto.projection ? projection : undefined,
+          sort: {
+            name: 1,
+          },
+          populate: 'tags',
         },
       );
 
-      return new OffsetPaginatedDto(
-        plainToInstance(
-          ProblemResDto,
-          entities.map((problem) => problem.toJSON({ flattenObjectIds: true })),
-          { enableCircularCheck: true },
-        ),
-        metaDto,
+      // find latest status for each problem
+      const problems = plainToInstance(
+        ProblemResDto,
+        entities.map((problem) => problem.toJSON({ flattenObjectIds: true })),
+        { enableCircularCheck: true },
       );
+
+      if (reqDto.checkStatus) {
+        for (const problem of problems) {
+          const latestSubmission = await this.problemSubmissionModel
+            .findOne(
+              {
+                problem: problem._id,
+                user: userId,
+                isTest: false,
+              },
+              {},
+              { autopopulate: false },
+            )
+            .sort({ createdAt: -1 });
+          problem.latestSubmission = latestSubmission
+            ? latestSubmission.status
+            : undefined;
+        }
+      }
+
+      return new OffsetPaginatedDto(problems, metaDto);
     } catch (error) {
       this.logger.error(
         `Error finding problems: ${error.message}`,
@@ -97,20 +123,49 @@ export class ProblemsService {
     try {
       const id = convertSlugToId(slug);
 
-      const problem = await withDatabaseRetry(
-        () => this.problemModel.findById(id).exec(),
-        3,
-        this.logger,
-        `finding problem ${id}`,
-      );
+      const problem = await this.problemModel.findOne({
+        _id: id,
+        status: StatusProblemEnum.PUBLIC,
+      });
 
       if (!problem) {
         throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
       }
 
+      const samples = await this.testCaseModel
+        .find(
+          {
+            problem: problem._id,
+            isSample: true,
+          },
+          {},
+          { autopopulate: false },
+        )
+        .select('-problem -createdBy -updatedBy -createdAt -updatedAt -__v');
+
+      const latestSubmission = await this.problemSubmissionModel
+        .findOne(
+          {
+            problem: problem._id,
+            user: userId,
+            isTest: false,
+          },
+          {},
+          { autopopulate: false },
+        )
+        .sort({ createdAt: -1 });
+
       return plainToInstance(
         ProblemResDto,
-        problem.toJSON({ flattenObjectIds: true }),
+        {
+          ...problem.toJSON({ flattenObjectIds: true }),
+          samples: samples.map((testCase) => ({
+            ...testCase.toJSON({ flattenObjectIds: true }),
+          })),
+          latestSubmission: latestSubmission
+            ? latestSubmission.status
+            : undefined,
+        },
         {
           enableCircularCheck: true,
         },

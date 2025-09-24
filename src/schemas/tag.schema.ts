@@ -1,26 +1,39 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import slugify from 'slugify';
+import { User, UserDocument } from '@/schemas/user.schema';
 
 export type TagDocument = HydratedDocument<Tag>;
 
-@Schema()
+@Schema({ timestamps: true })
 export class Tag {
   @Prop({
     required: true,
     index: true,
     trim: true,
+    type: String,
   })
   name: string;
 
   @Prop({
     required: true,
-    default: '',
+    default: 'slug',
+    type: String,
   })
   slug: string;
+
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: User.name,
+    required: true,
+    autopopulate: true,
+  })
+  createdBy: UserDocument;
 }
 
 export const TagSchema = SchemaFactory.createForClass(Tag);
+
+TagSchema.index({ name: 'text' });
 
 TagSchema.pre<TagDocument>('save', function (next) {
   if (this.isModified('name')) {

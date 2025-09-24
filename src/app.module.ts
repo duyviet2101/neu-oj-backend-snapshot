@@ -26,6 +26,12 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { FilesModule } from './modules/files/files.module';
 
 @Module({
+  // providers: [
+  //   {
+  //     provide: APP_INTERCEPTOR,
+  //     useClass: CacheInterceptor,
+  //   },
+  // ],
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
@@ -80,6 +86,7 @@ import { FilesModule } from './modules/files/files.module';
               store: new CacheableMemory({ ttl: 60000, lruSize: 5000 }),
             }),
           ],
+          ttl: 60000,
         };
       },
       isGlobal: true,

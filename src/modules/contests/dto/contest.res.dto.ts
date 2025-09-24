@@ -11,6 +11,9 @@ export class SignUp {
 
   @Expose()
   signUpTime: Date;
+
+  @Expose()
+  isLeaved?: boolean;
 }
 
 export class Problems {
@@ -41,6 +44,9 @@ export class ContestResDto {
 
   @Expose()
   description: string;
+
+  @Expose()
+  monitoring: boolean;
 
   @Expose()
   startTime: Date;
@@ -77,6 +83,12 @@ export class ContestResDto {
 
   @Expose()
   isSignedUp?: boolean;
+
+  @Expose()
+  userSignUpTime?: Date | null;
+
+  @Expose()
+  hasUserLeaved?: boolean;
 
   @Expose()
   sharedWith: SharedWith[];

@@ -19,6 +19,9 @@ export class CreateContestReqDto {
   @IsOptional()
   readonly description: string;
 
+  @IsBoolean()
+  readonly monitoring: boolean;
+
   @IsOptional()
   @Type(() => Date)
   @IsDate()

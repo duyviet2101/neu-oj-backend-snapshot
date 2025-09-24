@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Contest } from '@/schemas/contest.schema';
 import { FilterQuery, Model } from 'mongoose';
@@ -11,6 +15,7 @@ import { paginate } from '@/utils/offset-pagination';
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { TestCase } from '@/schemas/test-case.schema';
 import { Submission } from '@/schemas/submission.schema';
+import moment from 'moment';
 
 @Injectable()
 export class ContestsService {
@@ -27,7 +32,10 @@ export class ContestsService {
     const queries: FilterQuery<Contest> = {
       status: StatusContestEnum.PUBLIC,
       $or: [
-        { startTime: { $lte: new Date() }, endTime: { $gte: new Date() } },
+        {
+          // startTime: { $lte: new Date() },
+          endTime: { $gte: new Date() },
+        },
         {
           startTime: null,
           endTime: null,
@@ -119,17 +127,22 @@ export class ContestsService {
       });
     }
 
-    const isSignedUp =
-      contest.signUps.some((item) => item?.user?._id?.toString() === userId) ||
+    const isEditor =
       userId === contest.createdBy._id.toString() ||
       contest.sharedWith.some((item) => item.user._id.toString() === userId);
+
+    const signedUp = contest.signUps.find(
+      (item) => item?.user?._id?.toString() === userId,
+    );
 
     return plainToInstance(
       ContestResDto,
       {
         ...contest.toJSON({ flattenObjectIds: true }),
         problems,
-        isSignedUp,
+        isSignedUp: !!signedUp || isEditor,
+        userSignUpTime: signedUp ? signedUp.signUpTime : null,
+        hasUserLeaved: signedUp ? signedUp.isLeaved : false,
       },
       { enableCircularCheck: true },
     );
@@ -183,7 +196,29 @@ export class ContestsService {
     }
   }
 
-  async checkValidContest(slug: string): Promise<boolean> {
+  async leaveContest(slug: string, userId: string): Promise<void> {
+    const contestId = convertSlugToId(slug);
+
+    // Set isLeaved to true instead of removing the user from signUps array
+    await this.contestModel.findOneAndUpdate(
+      {
+        _id: contestId,
+        status: StatusContestEnum.PUBLIC,
+        'signUps.user': userId,
+        'signUps.isLeaved': { $ne: true }, // Chỉ update nếu chưa leave
+      },
+      {
+        $set: {
+          'signUps.$.isLeaved': true,
+        },
+      },
+      {
+        new: true,
+      },
+    );
+  }
+
+  async checkValidContest(slug: string, userId?: string): Promise<boolean> {
     const contestId = convertSlugToId(slug);
     const contest = await this.contestModel.findOne({
       _id: contestId,
@@ -197,15 +232,43 @@ export class ContestsService {
     // Check if the contest is currently active
     const now = new Date();
     if (contest.startTime && contest.startTime > now) {
-      throw new NotFoundException(
-        `Contest with slug '${slug}' has not started yet.`,
-      );
+      throw new BadRequestException(`contest_not_started`);
     }
 
     if (contest.endTime && contest.endTime < now) {
-      throw new NotFoundException(
-        `Contest with slug '${slug}' has already ended.`,
+      throw new BadRequestException(`contest_has_ended`);
+    }
+
+    if (userId) {
+      const isEditor =
+        userId === contest.createdBy._id.toString() ||
+        contest.sharedWith.some((item) => item.user._id.toString() === userId);
+
+      if (isEditor) {
+        return true;
+      }
+
+      const signedUp = contest.signUps.find(
+        (item) => item?.user?._id?.toString() === userId,
       );
+
+      if (!signedUp) {
+        throw new NotFoundException(`user_not_signed_up`);
+      }
+
+      if (signedUp.isLeaved) {
+        throw new NotFoundException(`user_has_left_contest`);
+      }
+
+      if (
+        signedUp.signUpTime &&
+        contest.duration &&
+        moment(signedUp.signUpTime?.toString())
+          .add(contest.duration, 'minutes')
+          .isBefore(now)
+      ) {
+        throw new NotFoundException(`time_up`);
+      }
     }
 
     return !!contest;

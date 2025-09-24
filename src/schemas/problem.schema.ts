@@ -4,6 +4,7 @@ import slugify from 'slugify';
 import { Tag } from '@/schemas/tag.schema';
 import {
   LanguageEnum,
+  ProblemDifficultyEnum,
   RoleShareProblemEnum,
   StatusProblemEnum,
 } from '@/constants/entity.enum.constant';
@@ -116,6 +117,14 @@ export class Problem {
   tags: Tag[];
 
   @Prop({
+    type: String,
+    enum: ProblemDifficultyEnum,
+    required: true,
+    default: ProblemDifficultyEnum.EASY,
+  })
+  difficulty: ProblemDifficultyEnum;
+
+  @Prop({
     default: 0,
   })
   'ACPercent': number;
@@ -184,6 +193,10 @@ ProblemSchema.index(
   { name: 'text', problemStatement: 'text' },
   { weights: { name: 10, problemStatement: 5 } },
 );
+
+ProblemSchema.index({
+  tags: 1,
+});
 
 ProblemSchema.pre<ProblemDocument>('save', function (next) {
   if (this.isModified('name')) {

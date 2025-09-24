@@ -13,7 +13,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { StatusProblemEnum } from '@/constants/entity.enum.constant';
+import {
+  ProblemDifficultyEnum,
+  StatusProblemEnum,
+} from '@/constants/entity.enum.constant';
 
 class FileNode {
   @IsNotEmpty()
@@ -114,6 +117,10 @@ export class CreateProblemReqDto {
   @IsArray()
   @IsMongoId({ each: true })
   readonly tags: string[];
+
+  @IsEnum(ProblemDifficultyEnum)
+  @IsString()
+  readonly difficulty: string;
 
   @IsOptional()
   @IsString()

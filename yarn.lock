@@ -6411,6 +6411,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"moment@npm:^2.30.1":
+  version: 2.30.1
+  resolution: "moment@npm:2.30.1"
+  checksum: 10c0/865e4279418c6de666fca7786607705fd0189d8a7b7624e2e56be99290ac846f90878a6f602e34b4e0455c549b85385b1baf9966845962b313699e7cb847543a
+  languageName: node
+  linkType: hard
+
 "mongodb-connection-string-url@npm:^3.0.0":
   version: 3.0.2
   resolution: "mongodb-connection-string-url@npm:3.0.2"
@@ -6676,6 +6683,7 @@ __metadata:
     jest: "npm:^29.5.0"
     lodash: "npm:^4.17.21"
     minio: "npm:^8.0.5"
+    moment: "npm:^2.30.1"
     mongoose: "npm:^8.10.1"
     mongoose-autopopulate: "npm:^1.1.0"
     ms: "npm:^2.1.3"

@@ -1,10 +1,12 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Report, ReportDocument } from '@/schemas/report.schema';
+import { Report } from '@/schemas/report.schema';
 import { FilterQuery, Model } from 'mongoose';
-import { CreateReportReqDto } from './dto/create-report.req.dto';
-import { ListReportsReqDto } from './dto/list-reports.req.dto';
-import { UpdateReportStatusReqDto } from './dto/update-report-status.req.dto';
+import {
+  CreateReportReqDto,
+  ListReportsReqDto,
+  UpdateReportStatusReqDto,
+} from '@/modules/reports/dto';
 import { ReportResDto } from './dto/report.res.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { plainToInstance } from 'class-transformer';

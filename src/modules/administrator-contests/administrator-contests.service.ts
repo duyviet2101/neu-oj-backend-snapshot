@@ -1,4 +1,10 @@
-import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  forwardRef,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Contest } from '@/schemas/contest.schema';
 import { FilterQuery, Model } from 'mongoose';
@@ -41,6 +47,7 @@ export class AdministratorContestsService {
     @InjectModel(TestCase.name) private readonly testCaseModel: Model<TestCase>,
     @InjectModel(Submission.name)
     private readonly submissionModel: Model<Submission>,
+    @Inject(forwardRef(() => AdministratorProblemsService))
     private readonly problemsService: AdministratorProblemsService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}

@@ -2,8 +2,8 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import { User, UserDocument } from '@/schemas/user.schema';
 import {
-  StatusContestEnum,
   RoleShareContestEnum,
+  StatusContestEnum,
 } from '@/constants/entity.enum.constant';
 import { Problem, ProblemDocument } from '@/schemas/problem.schema';
 import slugify from 'slugify';
@@ -21,6 +21,7 @@ type ProblemField = {
 type SignUp = {
   user: UserDocument;
   signUpTime: Date;
+  isLeaved?: boolean;
 };
 
 export type ContestDocument = HydratedDocument<Contest>;
@@ -125,6 +126,12 @@ export class Contest {
   canReview: boolean;
 
   @Prop({
+    type: Boolean,
+    default: false,
+  })
+  monitoring: boolean;
+
+  @Prop({
     type: [
       {
         user: {
@@ -136,6 +143,10 @@ export class Contest {
         signUpTime: {
           type: Date,
           required: true,
+        },
+        isLeaved: {
+          type: Boolean,
+          default: false,
         },
         _id: false,
       },

@@ -14,17 +14,9 @@ import {
   StatusTestCaseSubmissionEnum,
   TypeTestCaseSubmission,
 } from '@/constants/entity.enum.constant';
+import { TestCaseItem } from '@/schemas/types/test-case-item.type';
 
 export type SubmissionDocument = HydratedDocument<Submission>;
-
-type TestCaseItem = {
-  testCase: TestCase;
-  status: StatusTestCaseSubmissionEnum;
-  token: string;
-  time?: string;
-  memory?: number;
-  type: TypeTestCaseSubmission;
-};
 
 @Schema({ timestamps: true })
 export class Submission {
