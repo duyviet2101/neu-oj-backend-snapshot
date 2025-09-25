@@ -1,6 +1,7 @@
 import { PageOptionsDto } from '@/common/dto/offset-pagination/page-options.dto';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsOptional, IsString } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { ProblemDifficultyEnum } from '@/constants/entity.enum.constant';
 
 export class ListProblemReqDto extends PageOptionsDto {
   @IsBoolean()
@@ -35,6 +36,13 @@ export class ListProblemReqDto extends PageOptionsDto {
 
   @IsString()
   @IsOptional()
+  @Transform(({ value }) => {
+    // Convert empty string to undefined
+    if (value === '' || value === null) {
+      return undefined;
+    }
+    return value;
+  })
   tag?: string;
 
   @IsBoolean()
@@ -46,4 +54,36 @@ export class ListProblemReqDto extends PageOptionsDto {
     return value;
   })
   checkStatus?: boolean = false;
+
+  @IsBoolean()
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (typeof value === 'string') {
+      return value.toLowerCase() === 'true';
+    }
+    return value;
+  })
+  includeACPercent?: boolean = false;
+
+  @IsEnum(ProblemDifficultyEnum)
+  @IsOptional()
+  @Transform(({ value }) => {
+    // Convert empty string to undefined
+    if (value === '' || value === null) {
+      return undefined;
+    }
+    return value;
+  })
+  difficulty?: ProblemDifficultyEnum;
+
+  @IsIn(['name', 'difficulty', 'isSolved'])
+  @IsOptional()
+  @Transform(({ value }) => {
+    // Convert empty string to undefined
+    if (value === '' || value === null) {
+      return undefined;
+    }
+    return value;
+  })
+  sortBy?: 'name' | 'difficulty' | 'isSolved';
 }

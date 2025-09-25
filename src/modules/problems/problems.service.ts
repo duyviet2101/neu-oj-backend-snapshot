@@ -4,10 +4,14 @@ import { Problem } from '@/schemas/problem.schema';
 import { FilterQuery, Model } from 'mongoose';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
-import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
+import { ProblemPaginatedDto } from '@/modules/problems/dto/problem-paginated.dto';
 import { plainToInstance } from 'class-transformer';
 import { paginate } from '@/utils/offset-pagination';
-import { StatusProblemEnum } from '@/constants/entity.enum.constant';
+import {
+  StatusProblemEnum,
+  StatusSubmissionEnum,
+} from '@/constants/entity.enum.constant';
+import { Order } from '@/constants/app.constant';
 import { ValidationException } from '@/exceptions/validation.exception';
 import { ErrorCode } from '@/constants/error-code.constant';
 import convertSlugToId from '@/helpers/convertSlugToId';
@@ -34,7 +38,7 @@ export class ProblemsService {
   async findMany(
     reqDto: ListProblemReqDto,
     userId: string,
-  ): Promise<OffsetPaginatedDto<ProblemResDto>> {
+  ): Promise<ProblemPaginatedDto> {
     this._userId = userId;
     try {
       const queries: FilterQuery<Problem> = {
@@ -56,6 +60,12 @@ export class ProblemsService {
         queries.tags = convertSlugToId(reqDto.tag);
       }
 
+      // Filter by difficulty
+      if (reqDto.difficulty) {
+        // problem with not difficulty => easy
+        queries.difficulty = reqDto.difficulty;
+      }
+
       const projection = {
         name: 1,
         slug: 1,
@@ -67,6 +77,29 @@ export class ProblemsService {
         tags: 1,
       };
 
+      // Determine sort configuration
+      let sortConfig: any = { name: 1 }; // Default sort
+      if (reqDto.sortBy) {
+        const orderValue = reqDto.order === Order.DESC ? -1 : 1;
+
+        switch (reqDto.sortBy) {
+          case 'name':
+            sortConfig = { name: orderValue };
+            break;
+          case 'difficulty':
+            if (reqDto.order === Order.DESC) {
+              sortConfig = { difficulty: -1 };
+            } else {
+              sortConfig = { difficulty: 1 };
+            }
+            break;
+          case 'isSolved':
+            // For isSolved, we'll need to handle this after getting the data
+            sortConfig = { createdAt: orderValue }; // Temporary sort, will be handled later
+            break;
+        }
+      }
+
       const [entities, metaDto] = await paginate<Problem>(
         this.problemModel,
         reqDto,
@@ -75,20 +108,18 @@ export class ProblemsService {
           skipCount: false,
           takeAll: reqDto.takeAll ?? false,
           projection: reqDto.projection ? projection : undefined,
-          sort: {
-            name: 1,
-          },
+          sort: sortConfig,
           populate: 'tags',
         },
       );
 
-      // find latest status for each problem
       const problems = plainToInstance(
         ProblemResDto,
         entities.map((problem) => problem.toJSON({ flattenObjectIds: true })),
         { enableCircularCheck: true },
       );
 
+      // find latest status for each problem
       if (reqDto.checkStatus) {
         for (const problem of problems) {
           const latestSubmission = await this.problemSubmissionModel
@@ -108,13 +139,252 @@ export class ProblemsService {
         }
       }
 
-      return new OffsetPaginatedDto(problems, metaDto);
+      // Handle sorting by isSolved if needed
+      if (reqDto.sortBy === 'isSolved') {
+        // Get solved problems for this user
+        const solvedProblemIds = await this.getUserSolvedProblemIds(
+          userId,
+          problems.map((p) => p._id.toString()),
+        );
+
+        // Add isSolved property and sort
+        problems.forEach((problem) => {
+          (problem as any).isSolved = solvedProblemIds.has(
+            problem._id.toString(),
+          );
+        });
+
+        // Sort by isSolved status
+        const orderMultiplier = reqDto.order === Order.DESC ? -1 : 1;
+        problems.sort((a, b) => {
+          const aValue = (a as any).isSolved ? 1 : 0;
+          const bValue = (b as any).isSolved ? 1 : 0;
+          return (aValue - bValue) * orderMultiplier;
+        });
+      }
+
+      // calculate and update AC percentage for all problems if needed
+      if (reqDto.includeACPercent) {
+        const problemIds = problems.map((p) => p._id.toString());
+        await this.updateProblemsACStats(problemIds, problems);
+      }
+
+      // calculate solved count for the user (based on filtered problems, not paginated)
+      const solvedCount = await this.calculateUserSolvedCount(userId, queries);
+
+      return new ProblemPaginatedDto(problems, metaDto, solvedCount);
     } catch (error) {
       this.logger.error(
         `Error finding problems: ${error.message}`,
         error.stack,
       );
       throw error;
+    }
+  }
+
+  /**
+   * Cập nhật AC stats cho nhiều problems và response
+   * @param problemIds Mảng các ID của problems
+   * @param problems Mảng problems response để cập nhật
+   */
+  private async updateProblemsACStats(
+    problemIds: string[],
+    problems: ProblemResDto[],
+  ): Promise<void> {
+    try {
+      if (problemIds.length === 0) {
+        return;
+      }
+
+      // Sử dụng aggregation để tính toán hiệu quả
+      const objectIds = problemIds.map(
+        (id) => new this.problemModel.base.Types.ObjectId(id),
+      );
+
+      // Tính tổng số submissions cho tất cả problems
+      const totalSubmissionsAggregation =
+        await this.problemSubmissionModel.aggregate([
+          {
+            $match: {
+              problem: { $in: objectIds },
+              isTest: false,
+            },
+          },
+          {
+            $group: {
+              _id: '$problem',
+              totalCount: { $sum: 1 },
+            },
+          },
+        ]);
+
+      // Tính số submissions được Accepted cho tất cả problems
+      const acceptedSubmissionsAggregation =
+        await this.problemSubmissionModel.aggregate([
+          {
+            $match: {
+              problem: { $in: objectIds },
+              isTest: false,
+              status: StatusSubmissionEnum.Accepted,
+            },
+          },
+          {
+            $group: {
+              _id: '$problem',
+              acceptedCount: { $sum: 1 },
+            },
+          },
+        ]);
+
+      // Tạo maps để tra cứu nhanh
+      const totalSubmissionsMap = new Map<string, number>();
+      totalSubmissionsAggregation.forEach((item) => {
+        totalSubmissionsMap.set(item._id.toString(), item.totalCount);
+      });
+
+      const acceptedSubmissionsMap = new Map<string, number>();
+      acceptedSubmissionsAggregation.forEach((item) => {
+        acceptedSubmissionsMap.set(item._id.toString(), item.acceptedCount);
+      });
+
+      // Chuẩn bị bulk operations để cập nhật database
+      const bulkOps = [];
+
+      problems.forEach((problem) => {
+        const problemId = problem._id.toString();
+        const totalCount = totalSubmissionsMap.get(problemId) || 0;
+        const acceptedCount = acceptedSubmissionsMap.get(problemId) || 0;
+
+        const acPercent =
+          totalCount === 0
+            ? 0
+            : Math.round((acceptedCount / totalCount) * 10000) / 100;
+
+        // Cập nhật trong response
+        problem.ACPercent = acPercent;
+        problem.ACCount = acceptedCount;
+        problem.totalSubmissions = totalCount;
+
+        // Thêm vào bulk operation để cập nhật database
+        bulkOps.push({
+          updateOne: {
+            filter: { _id: problemId },
+            update: {
+              $set: {
+                ACPercent: acPercent,
+                ACCount: acceptedCount,
+                totalSubmissions: totalCount,
+              },
+            },
+          },
+        });
+      });
+
+      // Thực hiện bulk update vào database
+      if (bulkOps.length > 0) {
+        await this.problemModel.bulkWrite(bulkOps);
+        this.logger.debug(`Updated AC stats for ${bulkOps.length} problems`);
+      }
+    } catch (error) {
+      this.logger.error(
+        `Error updating problems AC stats: ${error.message}`,
+        error.stack,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Tính số lượng problems mà user đã giải được (có ít nhất 1 submission Accepted)
+   * trong các problems đã được filter
+   * @param userId ID của user
+   * @param problemQueries Filter queries để giới hạn problems
+   * @returns Số lượng problems đã solved
+   */
+  private async calculateUserSolvedCount(
+    userId: string,
+    problemQueries: FilterQuery<Problem>,
+  ): Promise<number> {
+    try {
+      // Trước tiên tìm tất cả problem IDs thỏa mãn filter
+      const filteredProblems = await this.problemModel.find(problemQueries, {
+        _id: 1,
+      });
+      const problemIds = filteredProblems.map((p) => p._id);
+
+      if (problemIds.length === 0) {
+        return 0;
+      }
+
+      // Sau đó đếm số problems trong danh sách filtered mà user đã solve
+      const solvedProblems = await this.problemSubmissionModel.aggregate([
+        {
+          $match: {
+            user: new this.problemModel.base.Types.ObjectId(userId),
+            problem: { $in: problemIds }, // Chỉ tính trong các problems đã filter
+            status: StatusSubmissionEnum.Accepted,
+            isTest: false,
+          },
+        },
+        {
+          $group: {
+            _id: '$problem', // Group by problem để tránh đếm trùng lặp
+          },
+        },
+        {
+          $count: 'totalSolved', // Đếm số nhóm
+        },
+      ]);
+
+      return solvedProblems.length > 0 ? solvedProblems[0].totalSolved : 0;
+    } catch (error) {
+      this.logger.error(
+        `Error calculating user solved count for user ${userId}: ${error.message}`,
+        error.stack,
+      );
+      // Trả về 0 nếu có lỗi, không throw để không ảnh hưởng flow chính
+      return 0;
+    }
+  }
+
+  /**
+   * Lấy Set các problem IDs mà user đã solve
+   * @param userId ID của user
+   * @param problemIds Mảng problem IDs cần kiểm tra
+   * @returns Set các problem IDs đã solved
+   */
+  private async getUserSolvedProblemIds(
+    userId: string,
+    problemIds: string[],
+  ): Promise<Set<string>> {
+    try {
+      const objectIds = problemIds.map(
+        (id) => new this.problemModel.base.Types.ObjectId(id),
+      );
+
+      const solvedProblems = await this.problemSubmissionModel.aggregate([
+        {
+          $match: {
+            user: new this.problemModel.base.Types.ObjectId(userId),
+            problem: { $in: objectIds },
+            status: StatusSubmissionEnum.Accepted,
+            isTest: false,
+          },
+        },
+        {
+          $group: {
+            _id: '$problem',
+          },
+        },
+      ]);
+
+      return new Set(solvedProblems.map((item) => item._id.toString()));
+    } catch (error) {
+      this.logger.error(
+        `Error getting user solved problem IDs: ${error.message}`,
+        error.stack,
+      );
+      return new Set();
     }
   }
 

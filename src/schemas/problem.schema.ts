@@ -135,6 +135,11 @@ export class Problem {
   'ACCount': number;
 
   @Prop({
+    default: 0,
+  })
+  totalSubmissions: number;
+
+  @Prop({
     index: true,
     required: true,
     default: 'slug',

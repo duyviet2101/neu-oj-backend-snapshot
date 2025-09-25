@@ -101,6 +101,9 @@ export class ProblemResDto {
   ACCount: number;
 
   @Expose()
+  totalSubmissions: number;
+
+  @Expose()
   slug: string;
 
   @Expose()
