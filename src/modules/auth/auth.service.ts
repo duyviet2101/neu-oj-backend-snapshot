@@ -37,7 +37,7 @@ type Token = Branded<
 @Injectable()
 export class AuthService {
   private readonly TOKEN_CACHE_PREFIX = 'token:';
-  private readonly TOKEN_CACHE_TTL = 60 * 5; // 5 minutes in seconds
+  private readonly TOKEN_CACHE_TTL = 60000 * 5; // 5 minutes in seconds
 
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<User>,

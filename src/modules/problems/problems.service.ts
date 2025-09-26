@@ -24,6 +24,7 @@ import { ProblemSubmission } from '@/schemas/problem-submission.schema';
 export class ProblemsService {
   private readonly logger = new Logger(ProblemsService.name);
   private _userId: string;
+  private CACHE_TTL = 60000; // 1 minute
 
   constructor(
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
@@ -39,6 +40,14 @@ export class ProblemsService {
     reqDto: ListProblemReqDto,
     userId: string,
   ): Promise<ProblemPaginatedDto> {
+    const cacheKey = `problems:${JSON.stringify(reqDto)}:user:${userId}`;
+
+    const cached = await this.cacheManager.get<ProblemPaginatedDto>(cacheKey);
+
+    if (cached) {
+      return cached;
+    }
+
     this._userId = userId;
     try {
       const queries: FilterQuery<Problem> = {
@@ -172,7 +181,11 @@ export class ProblemsService {
       // calculate solved count for the user (based on filtered problems, not paginated)
       const solvedCount = await this.calculateUserSolvedCount(userId, queries);
 
-      return new ProblemPaginatedDto(problems, metaDto, solvedCount);
+      const res = new ProblemPaginatedDto(problems, metaDto, solvedCount);
+
+      this.cacheManager.set(cacheKey, res, this.CACHE_TTL);
+
+      return res;
     } catch (error) {
       this.logger.error(
         `Error finding problems: ${error.message}`,
@@ -389,6 +402,12 @@ export class ProblemsService {
   }
 
   async findOne(slug: string, userId: string): Promise<ProblemResDto> {
+    const cacheKey = `problem:${slug}:user:${userId}`;
+    const cached = await this.cacheManager.get<ProblemResDto>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     this._userId = userId;
     try {
       const id = convertSlugToId(slug);
@@ -425,7 +444,7 @@ export class ProblemsService {
         )
         .sort({ createdAt: -1 });
 
-      return plainToInstance(
+      const res = plainToInstance(
         ProblemResDto,
         {
           ...problem.toJSON({ flattenObjectIds: true }),
@@ -440,6 +459,10 @@ export class ProblemsService {
           enableCircularCheck: true,
         },
       );
+
+      this.cacheManager.set(cacheKey, res, this.CACHE_TTL);
+
+      return res;
     } catch (error) {
       this.logger.error(`Error in findOne: ${error.message}`, error.stack);
       throw error;
