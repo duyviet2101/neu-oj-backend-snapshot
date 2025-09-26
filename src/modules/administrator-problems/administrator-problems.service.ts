@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   forwardRef,
   Inject,
@@ -37,6 +38,7 @@ import { UpdateTestCaseReqDto } from '@/modules/test-cases/dto/update-test-case.
 import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.dto';
 import { LANGUAGE_MAP } from '@/constants/language.constant';
 import { AdministratorContestsService } from '@/modules/administrator-contests/administrator-contests.service';
+import { UsersService } from '@/modules/users/users.service';
 
 @Injectable()
 export class AdministratorProblemsService {
@@ -48,6 +50,8 @@ export class AdministratorProblemsService {
     private readonly testCasesService: TestCasesService,
     @Inject(forwardRef(() => AdministratorContestsService))
     private readonly contestsService: AdministratorContestsService,
+    @Inject(forwardRef(() => UsersService))
+    private readonly usersService: UsersService,
   ) {}
 
   async checkAuthorizedUser(
@@ -253,6 +257,10 @@ export class AdministratorProblemsService {
     dto: CreateProblemReqDto,
     creatorId: string,
   ): Promise<ProblemResDto> {
+    if (!(await this.usersService.checkNEUAccount(creatorId))) {
+      throw new BadRequestException('not_neu_account');
+    }
+
     try {
       let languages: { id: number }[];
       if (!dto?.languages || dto?.languages.length === 0) {

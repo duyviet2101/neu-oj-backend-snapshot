@@ -1,9 +1,10 @@
 import {
+  BadRequestException,
   ForbiddenException,
+  forwardRef,
   Inject,
   Injectable,
   Logger,
-  forwardRef,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Contest } from '@/schemas/contest.schema';
@@ -37,6 +38,7 @@ import {
   CONTEST_PERMISSION_CACHE_TTL,
 } from '@/constants/cache.constant';
 import { AdministratorProblemsService } from '@/modules/administrator-problems/administrator-problems.service';
+import { UsersService } from '@/modules/users/users.service';
 
 @Injectable()
 export class AdministratorContestsService {
@@ -49,6 +51,8 @@ export class AdministratorContestsService {
     private readonly submissionModel: Model<Submission>,
     @Inject(forwardRef(() => AdministratorProblemsService))
     private readonly problemsService: AdministratorProblemsService,
+    @Inject(forwardRef(() => UsersService))
+    private readonly usersService: UsersService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
@@ -107,6 +111,10 @@ export class AdministratorContestsService {
     dto: CreateContestReqDto,
     creatorId: string,
   ): Promise<ContestResDto> {
+    if (!(await this.usersService.checkNEUAccount(creatorId))) {
+      throw new BadRequestException('not_neu_account');
+    }
+
     try {
       const newContest = await withDatabaseRetry(
         () =>

@@ -6,6 +6,7 @@ import { AdministratorContestsController } from '@/modules/administrator-contest
 import { AdministratorContestsService } from '@/modules/administrator-contests/administrator-contests.service';
 import { AdministratorProblemsModule } from '@/modules/administrator-problems/administrator-problems.module';
 import { Submission, SubmissionSchema } from '@/schemas/submission.schema';
+import { UsersModule } from '@/modules/users/users.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { Submission, SubmissionSchema } from '@/schemas/submission.schema';
     ]),
     TestCasesModule,
     forwardRef(() => AdministratorProblemsModule),
+    forwardRef(() => UsersModule),
   ],
   controllers: [AdministratorContestsController],
   providers: [AdministratorContestsService],

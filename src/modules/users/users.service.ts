@@ -1,12 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '@/schemas/user.schema';
-import { Model, FilterQuery, Types } from 'mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { plainToInstance } from 'class-transformer';
 import { ListUserReqDto } from '@/modules/users/dto/list-user.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 
 @Injectable()
 export class UsersService {
@@ -19,7 +21,10 @@ export class UsersService {
     createdAt: 1,
   };
 
-  constructor(@InjectModel(User.name) private userModel: Model<User>) {}
+  constructor(
+    @InjectModel(User.name) private userModel: Model<User>,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+  ) {}
 
   async findOne(email: string): Promise<User | undefined> {
     return this.userModel
@@ -146,5 +151,24 @@ export class UsersService {
     if (!query) return false;
     const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     return emailPattern.test(query);
+  }
+
+  async checkNEUAccount(userId: string): Promise<boolean> {
+    const cached = await this.cacheManager.get<boolean>(
+      `neu-account-${userId}`,
+    );
+
+    if (typeof cached === 'boolean') {
+      return cached;
+    }
+
+    const user = await this.userModel.findById(userId).select({ email: 1 });
+    const res =
+      !!user?.email?.endsWith('@st.neu.edu.vn') ||
+      !!user?.email?.endsWith('@neu.edu.vn');
+
+    await this.cacheManager.set(`neu-account-${userId}`, res, 24 * 60000); // Cache for 1 day
+
+    return res;
   }
 }

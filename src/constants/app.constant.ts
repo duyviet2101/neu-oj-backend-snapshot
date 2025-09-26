@@ -16,6 +16,7 @@ export enum Order {
 }
 
 export const IS_PUBLIC = 'isPublic';
+export const IS_NEU_ACCOUNT = 'isNeuAccount';
 export const IS_AUTH_OPTIONAL = 'isAuthOptional';
 
 export enum LogService {

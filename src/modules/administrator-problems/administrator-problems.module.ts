@@ -7,6 +7,7 @@ import { TestCase, TestCaseSchema } from '@/schemas/test-case.schema';
 import { TagsModule } from '@/modules/tags/tags.module';
 import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
 import { AdministratorContestsModule } from '@/modules/administrator-contests/administrator-contests.module';
+import { UsersModule } from '@/modules/users/users.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AdministratorContestsModule } from '@/modules/administrator-contests/ad
     forwardRef(() => TagsModule),
     TestCasesModule,
     forwardRef(() => AdministratorContestsModule),
+    forwardRef(() => UsersModule),
   ],
   controllers: [AdministratorProblemsController],
   providers: [AdministratorProblemsService],
