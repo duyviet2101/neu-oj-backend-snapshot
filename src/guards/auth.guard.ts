@@ -42,6 +42,10 @@ export class AuthGuard implements CanActivate {
 
     request['user'] = this.authService.verifyAccessToken(accessToken);
 
+    if (request['user'].id === '6847dc9e30ecc92739868e43') {
+      throw new UnauthorizedException();
+    }
+
     return true;
   }
 
