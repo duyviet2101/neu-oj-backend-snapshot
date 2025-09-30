@@ -1,11 +1,11 @@
-import { IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class CreateTestCaseReqDto {
-  @IsNotEmpty()
   @IsString()
+  @IsOptional()
   readonly input: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   readonly output: string;
 

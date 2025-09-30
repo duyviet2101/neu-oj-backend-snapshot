@@ -21,12 +21,14 @@ export class TestCase {
   index: number;
 
   @Prop({
-    required: true,
+    required: false,
+    default: '',
   })
   input: string;
 
   @Prop({
-    required: true,
+    required: false,
+    default: '',
   })
   output: string;
 
