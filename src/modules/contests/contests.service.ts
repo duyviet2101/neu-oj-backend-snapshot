@@ -204,8 +204,8 @@ export class ContestsService {
       {
         _id: contestId,
         status: StatusContestEnum.PUBLIC,
-        'signUps.user': userId,
-        'signUps.isLeaved': { $ne: true }, // Chỉ update nếu chưa leave
+        'signUps.user': convertSlugToId(userId),
+        // 'signUps.isLeaved': { $ne: true }, // Chỉ update nếu chưa leave
       },
       {
         $set: {
