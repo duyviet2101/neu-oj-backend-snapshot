@@ -127,9 +127,9 @@ export class ContestsService {
       });
     }
 
-    const isEditor =
-      userId === contest.createdBy._id.toString() ||
-      contest.sharedWith.some((item) => item.user._id.toString() === userId);
+    // const isEditor =
+    //   userId === contest.createdBy._id.toString() ||
+    //   contest.sharedWith.some((item) => item.user._id.toString() === userId);
 
     const signedUp = contest.signUps.find(
       (item) => item?.user?._id?.toString() === userId,
@@ -140,7 +140,7 @@ export class ContestsService {
       {
         ...contest.toJSON({ flattenObjectIds: true }),
         problems,
-        isSignedUp: !!signedUp || isEditor,
+        isSignedUp: !!signedUp,
         userSignUpTime: signedUp ? signedUp.signUpTime : null,
         hasUserLeaved: signedUp ? signedUp.isLeaved : false,
       },
