@@ -28,6 +28,7 @@ export class ContestsService {
 
   async findMany(
     reqDto: ListContestReqDto,
+    userId?: string,
   ): Promise<OffsetPaginatedDto<ContestResDto>> {
     const queries: FilterQuery<Contest> = {
       status: StatusContestEnum.PUBLIC,
@@ -57,14 +58,25 @@ export class ContestsService {
       },
     );
 
-    return new OffsetPaginatedDto(
-      plainToInstance(
-        ContestResDto,
-        entities.map((contest) => contest.toJSON({ flattenObjectIds: true })),
-        { enableCircularCheck: true },
-      ),
-      metaDto,
+    const res = plainToInstance(
+      ContestResDto,
+      entities.map((contest) => contest.toJSON({ flattenObjectIds: true })),
+      { enableCircularCheck: true },
     );
+
+    if (userId) {
+      for (let i = 0; i < entities.length; i++) {
+        const signedUp = entities[i].signUps.find(
+          (item) => item?.user?._id?.toString() === userId,
+        );
+
+        res[i].isSignedUp = !!signedUp;
+        res[i].userSignUpTime = signedUp ? signedUp.signUpTime : null;
+        res[i].hasUserLeaved = signedUp ? signedUp.isLeaved : false;
+      }
+    }
+
+    return new OffsetPaginatedDto(res, metaDto);
   }
 
   async findOne(slug: string, userId: string): Promise<ContestResDto> {

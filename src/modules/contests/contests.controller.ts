@@ -12,8 +12,9 @@ export class ContestsController {
   @Get()
   async findMany(
     @Query() dto: ListContestReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
   ): Promise<OffsetPaginatedDto<ContestResDto>> {
-    return this.contestsService.findMany(dto);
+    return this.contestsService.findMany(dto, userToken?.id);
   }
 
   @Get(':slug')
