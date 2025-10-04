@@ -557,6 +557,39 @@ export class SubmissionsService {
     return this.updateSubmissionStatus(latestSubmission._id.toString(), userId);
   }
 
+  async getLastestUserSubmissionInProblem(
+    userId: string,
+    problemSlug: string,
+  ): Promise<SubmissionResDto | null> {
+    const problemObjectId = ensureObjectId(convertSlugToId(problemSlug));
+    const userObjectId = ensureObjectId(userId);
+
+    if (!problemObjectId || !userObjectId) {
+      throw new ValidationException(ErrorCode.V000);
+    }
+
+    const latestSubmission = await this.problemSubmissionModel
+      .findOne({
+        user: userObjectId,
+        problem: problemObjectId,
+        isTest: false,
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (!latestSubmission) {
+      throw new NotFoundException();
+    }
+
+    // Update status and return the full DTO
+    // The updateSubmissionStatus method already handles fetching, populating, and returning SubmissionResDto
+    return this.updateSubmissionStatus(
+      latestSubmission._id.toString(),
+      userId,
+      false,
+    );
+  }
+
   async getSubmissionsUser(
     dto: ListSubmissionUserReqDto,
     userId: string,

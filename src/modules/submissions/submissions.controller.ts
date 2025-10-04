@@ -144,6 +144,17 @@ export class SubmissionsController {
     );
   }
 
+  @Get('latest/problem/:problemSlug')
+  async getLastestUserSubmissionInProblem(
+    @Param('problemSlug') problemSlug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<SubmissionResDto> {
+    return await this.submissionsService.getLastestUserSubmissionInProblem(
+      userToken.id,
+      problemSlug,
+    );
+  }
+
   @Get('contest/:contestSlug/user/:userId')
   async getUserSubmissionsInContest(
     @Param('contestSlug') contestSlug: string,
