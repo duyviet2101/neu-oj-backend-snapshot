@@ -1,7 +1,10 @@
 import { PageOptionsDto } from '@/common/dto/offset-pagination/page-options.dto';
 import { IsBoolean, IsEnum, IsIn, IsOptional, IsString } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { ProblemDifficultyEnum } from '@/constants/entity.enum.constant';
+import {
+  ProblemDifficultyEnum,
+  StatusProblemEnum,
+} from '@/constants/entity.enum.constant';
 
 export class ListProblemReqDto extends PageOptionsDto {
   @IsBoolean()
@@ -13,6 +16,17 @@ export class ListProblemReqDto extends PageOptionsDto {
     return value;
   })
   published?: boolean;
+
+  @IsEnum(StatusProblemEnum)
+  @IsOptional()
+  @Transform(({ value }) => {
+    // Convert empty string to undefined
+    if (value === '' || value === null) {
+      return undefined;
+    }
+    return value;
+  })
+  status?: StatusProblemEnum;
 
   @IsBoolean()
   @IsOptional()
@@ -76,7 +90,7 @@ export class ListProblemReqDto extends PageOptionsDto {
   })
   difficulty?: ProblemDifficultyEnum;
 
-  @IsIn(['name', 'difficulty', 'isSolved'])
+  @IsIn(['name', 'difficulty', 'isSolved', 'createdAt'])
   @IsOptional()
   @Transform(({ value }) => {
     // Convert empty string to undefined
@@ -85,5 +99,5 @@ export class ListProblemReqDto extends PageOptionsDto {
     }
     return value;
   })
-  sortBy?: 'name' | 'difficulty' | 'isSolved';
+  sortBy?: 'name' | 'difficulty' | 'isSolved' | 'createdAt' = 'createdAt';
 }

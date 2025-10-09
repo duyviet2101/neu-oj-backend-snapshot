@@ -87,7 +87,7 @@ export class ProblemsService {
       };
 
       // Determine sort configuration
-      let sortConfig: any = { name: 1 }; // Default sort
+      let sortConfig: any = { createdAt: -1 }; // Default sort
       if (reqDto.sortBy) {
         const orderValue = reqDto.order === Order.DESC ? -1 : 1;
 
