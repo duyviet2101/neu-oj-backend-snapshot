@@ -62,6 +62,10 @@ class Answer {
   @ValidateNested({ each: true })
   @Type(() => FileDetail)
   filesDetail?: FileDetail[];
+
+  @IsOptional()
+  @IsString()
+  currentFile?: string;
 }
 
 export class Language {

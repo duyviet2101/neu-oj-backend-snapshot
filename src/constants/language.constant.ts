@@ -73,3 +73,56 @@ export const LANGUAGE_MAP: Record<string, LanguageInfo> = {
   html: { id: 999, name: 'HTML', monacoLanguage: 'html' },
   css: { id: 998, name: 'CSS', monacoLanguage: 'css' },
 };
+
+export const LANGUAGE_MAP_MULTIPLE_FILES: Record<string, LanguageInfo> = {
+  html: { id: 999, name: 'HTML', monacoLanguage: 'html' },
+  // css: { id: 1000, name: 'CSS', monacoLanguage: 'css' },
+  java: {
+    id: 90,
+    name: 'Java (OpenJDK 21.0.2)',
+    monacoLanguage: 'java',
+  },
+  // c: { id: 50, name: 'C (GCC 9.2.0)', monacoLanguage: 'c' },
+  // cpp: { id: 54, name: 'C++ (GCC 9.2.0)', monacoLanguage: 'cpp' },
+  py: {
+    id: 91,
+    name: 'Python (3.12.9 ML)',
+    monacoLanguage: 'python',
+  },
+};
+
+export interface ScriptCode {
+  run: string;
+  compile?: string;
+}
+
+export const MULTIPLE_FILES_SCRIPTS: Record<number, ScriptCode> = {
+  [LANGUAGE_MAP_MULTIPLE_FILES.java.id]: {
+    run: '/usr/lib/jvm/jdk-21.0.2/bin/java -cp /usr/lib/jvm/edgar-libs/edgar.jar:. {{filename}}',
+    compile: '/usr/lib/jvm/jdk-21.0.2/bin/javac -Xlint:none {{filename}}',
+  },
+  [LANGUAGE_MAP_MULTIPLE_FILES.py.id]: {
+    run: '/usr/local/miniconda/bin/python {{filename}}',
+  },
+};
+
+export const getScriptCode = ({
+  languageId,
+  filename = '',
+}: {
+  languageId: number;
+  isMultipleFiles?: boolean;
+  filename?: string;
+}): ScriptCode => {
+  const script = MULTIPLE_FILES_SCRIPTS[languageId];
+
+  if (!script) {
+    return { run: '', compile: '' };
+  }
+
+  // Replace filename placeholder if provided
+  return {
+    run: script.run.replace('{{filename}}', filename),
+    compile: script?.compile?.replace('{{filename}}', filename) || '',
+  };
+};

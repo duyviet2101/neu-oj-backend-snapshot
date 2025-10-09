@@ -38,7 +38,7 @@ import { AdministratorContestsService } from '@/modules/administrator-contests/a
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { ContestsService } from '@/modules/contests/contests.service';
 import { UsersService } from '@/modules/users/users.service';
-import { ProblemDocument } from '@/schemas/problem.schema';
+import { FileNode, ProblemDocument } from '@/schemas/problem.schema';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrepareTestCaseJobData } from './submissions-queue.processor';
@@ -49,6 +49,8 @@ import {
   ProblemSubmissionDocument,
 } from '@/schemas/problem-submission.schema';
 import { Order } from '@/constants/app.constant';
+import { getScriptCode } from '@/constants/language.constant';
+import { createZip } from '@/utils/create-zip.util';
 
 @Injectable()
 export class SubmissionsService {
@@ -187,19 +189,33 @@ export class SubmissionsService {
     await submission.save();
     return results;
   }
-
   private async processCustomInput(dto: CreateSubmissionReqDto) {
-    const [code] = Object.values(dto.answer.files);
+    let res: RunCodeSyncResDto;
 
-    const res: RunCodeSyncResDto = await this.runCode({
-      stdin: encodeBase64(dto.customInput),
-      source_code: encodeBase64(code),
-      language_id: dto.language.id,
-      base64_encoded: true,
-      wait: true,
-      callback_url: this.callbackUrl,
-    });
+    if (!dto.isMultipleFiles) {
+      const [code] = Object.values(dto.answer.files);
 
+      res = await this.runCode({
+        stdin: encodeBase64(dto.customInput),
+        source_code: encodeBase64(code),
+        language_id: dto.language.id,
+        base64_encoded: true,
+        wait: true,
+        callback_url: this.callbackUrl,
+      });
+    } else {
+      const additionalFilesBase64 = await this.processMultipleFilesAnswer(dto);
+
+      res = await this.runCode({
+        stdin: encodeBase64(dto.customInput),
+        source_code: undefined,
+        additional_files: additionalFilesBase64,
+        language_id: 89,
+        base64_encoded: true,
+        wait: true,
+        callback_url: this.callbackUrl,
+      });
+    }
     const newId = new Types.ObjectId();
     const decodedRes = this.decodeRunCodeResponse(res);
 
@@ -216,31 +232,56 @@ export class SubmissionsService {
     const samples: any[] = await this.testCaseModel
       .find({ problem: dto.problemId, isSample: true })
       .lean();
-    const [code] = Object.values(dto.answer.files);
-
     if (samples.length === 0) {
       return { processedResults: [], samples: [] };
     }
 
-    const runResultsPromises = samples.map(async (sample) => {
-      const res: RunCodeSyncResDto = await this.runCode({
-        stdin: encodeBase64(sample.input),
-        expected_output: encodeBase64(sample.output),
-        source_code: encodeBase64(code),
-        language_id: dto.language.id,
-        base64_encoded: true,
-        wait: true,
-        callback_url: this.callbackUrl,
+    let runResultsPromises = null;
+
+    if (!dto.isMultipleFiles) {
+      const [code] = Object.values(dto.answer.files);
+
+      runResultsPromises = samples.map(async (sample) => {
+        const res: RunCodeSyncResDto = await this.runCode({
+          stdin: encodeBase64(sample.input),
+          expected_output: encodeBase64(sample.output),
+          source_code: encodeBase64(code),
+          language_id: dto.language.id,
+          base64_encoded: true,
+          wait: true,
+          callback_url: this.callbackUrl,
+        });
+
+        return {
+          ...res,
+          stdin: sample.input,
+          expected_output: sample.output,
+          index: sample.index,
+        };
       });
+    } else {
+      const additionalFilesBase64 = await this.processMultipleFilesAnswer(dto);
 
-      return {
-        ...res,
-        stdin: sample.input,
-        expected_output: sample.output,
-        index: sample.index,
-      };
-    });
+      runResultsPromises = samples.map(async (sample) => {
+        const res: RunCodeSyncResDto = await this.runCode({
+          stdin: encodeBase64(sample.input),
+          expected_output: encodeBase64(sample.output),
+          source_code: undefined,
+          additional_files: additionalFilesBase64,
+          language_id: 89,
+          base64_encoded: true,
+          wait: true,
+          callback_url: this.callbackUrl,
+        });
 
+        return {
+          ...res,
+          stdin: sample.input,
+          expected_output: sample.output,
+          index: sample.index,
+        };
+      });
+    }
     const runResults = await Promise.allSettled(runResultsPromises);
     const processedResults = runResults
       .filter((result) => result.status === 'fulfilled')
@@ -254,18 +295,33 @@ export class SubmissionsService {
   }
 
   private async processDefaultTestCase(dto: CreateSubmissionReqDto) {
-    const [code] = Object.values(dto.answer.files);
-    const res: RunCodeSyncResDto = await this.runCode({
-      source_code: encodeBase64(code),
-      language_id: dto.language.id,
-      base64_encoded: true,
-      wait: true,
-      callback_url: this.callbackUrl,
-    });
+    let res: RunCodeSyncResDto;
+
+    if (!dto.isMultipleFiles) {
+      const [code] = Object.values(dto.answer.files);
+
+      res = await this.runCode({
+        source_code: encodeBase64(code),
+        language_id: dto.language.id,
+        base64_encoded: true,
+        wait: true,
+        callback_url: this.callbackUrl,
+      });
+    } else {
+      const additionalFilesBase64 = await this.processMultipleFilesAnswer(dto);
+
+      res = await this.runCode({
+        source_code: undefined,
+        additional_files: additionalFilesBase64,
+        language_id: 89,
+        base64_encoded: true,
+        wait: true,
+        callback_url: this.callbackUrl,
+      });
+    }
 
     const newId = new Types.ObjectId();
     const decodedRes = this.decodeRunCodeResponse(res);
-
     return {
       result: decodedRes,
       testCase: {
@@ -282,10 +338,7 @@ export class SubmissionsService {
     if (dto.inContest)
       await this.contestsService.checkValidContest(dto.contestId, userId);
 
-    const { testCases, tokens } =
-      dto?.isMultipleFiles === false
-        ? await this.prepareTestCasesForSubmission(dto)
-        : { testCases: [], tokens: {} };
+    const { testCases, tokens } = await this.prepareTestCasesForSubmission(dto);
 
     const submission = await this.createSubmissionRecord({
       dto,
@@ -313,31 +366,71 @@ export class SubmissionsService {
     const filter: FilterQuery<TestCase> = { problem: dto.problemId };
     const testCases: any[] = await this.testCaseModel.find(filter).lean();
     const tokens = {};
-    const [code] = Object.values(dto.answer.files);
 
     if (testCases.length > 0) {
-      const runPromises = testCases.map(async (testCase) => {
-        const res: RunCodeAsyncResDto = await this.runCode({
-          stdin: encodeBase64(testCase.input),
-          expected_output: encodeBase64(testCase.output),
+      let runPromises = null;
+
+      if (!dto.isMultipleFiles) {
+        const [code] = Object.values(dto.answer.files);
+
+        runPromises = testCases.map(async (testCase) => {
+          const res: RunCodeAsyncResDto = await this.runCode({
+            stdin: encodeBase64(testCase.input),
+            expected_output: encodeBase64(testCase.output),
+            source_code: encodeBase64(code),
+            language_id: dto.language.id,
+            base64_encoded: true,
+            wait: false,
+            callback_url: this.callbackUrl,
+          });
+          tokens[testCase._id.toString()] = res.token;
+        });
+      } else {
+        const additionalFilesBase64 =
+          await this.processMultipleFilesAnswer(dto);
+
+        runPromises = testCases.map(async (testCase) => {
+          const res: RunCodeAsyncResDto = await this.runCode({
+            stdin: encodeBase64(testCase.input),
+            expected_output: encodeBase64(testCase.output),
+            source_code: undefined,
+            additional_files: additionalFilesBase64,
+            language_id: 89,
+            base64_encoded: true,
+            wait: false,
+            callback_url: this.callbackUrl,
+          });
+          tokens[testCase._id.toString()] = res.token;
+        });
+      }
+
+      await Promise.allSettled(runPromises);
+    } else {
+      let res: RunCodeAsyncResDto;
+
+      if (!dto.isMultipleFiles) {
+        const [code] = Object.values(dto.answer.files);
+
+        res = await this.runCode({
           source_code: encodeBase64(code),
           language_id: dto.language.id,
           base64_encoded: true,
           wait: false,
           callback_url: this.callbackUrl,
         });
-        tokens[testCase._id.toString()] = res.token;
-      });
+      } else {
+        const additionalFilesBase64 =
+          await this.processMultipleFilesAnswer(dto);
 
-      await Promise.allSettled(runPromises);
-    } else {
-      const res: RunCodeAsyncResDto = await this.runCode({
-        source_code: encodeBase64(code),
-        language_id: dto.language.id,
-        base64_encoded: true,
-        wait: false,
-        callback_url: this.callbackUrl,
-      });
+        res = await this.runCode({
+          source_code: undefined,
+          additional_files: additionalFilesBase64,
+          language_id: 89,
+          base64_encoded: true,
+          wait: false,
+          callback_url: this.callbackUrl,
+        });
+      }
 
       const newId = new Types.ObjectId();
       tokens[newId.toString()] = res.token;
@@ -1280,5 +1373,47 @@ export class SubmissionsService {
         })),
       },
     };
+  }
+
+  async processMultipleFilesAnswer(dto: CreateSubmissionReqDto) {
+    if (dto.isMultipleFiles) {
+      const additionalFiles = dto.answer;
+      if (
+        additionalFiles &&
+        additionalFiles?.files &&
+        additionalFiles.structure &&
+        additionalFiles.currentFile
+      ) {
+        const scriptFiles = getScriptCode({
+          filename: additionalFiles.currentFile,
+          languageId: dto.language.id,
+        });
+
+        additionalFiles.files = {
+          ...additionalFiles.files,
+          ...scriptFiles,
+        };
+
+        additionalFiles.structure = {
+          ...additionalFiles.structure,
+          children: [
+            ...(additionalFiles.structure.children || []),
+            ...Object.keys(scriptFiles).map(
+              (fileName) =>
+                ({
+                  id: fileName,
+                  name: fileName,
+                  type: 'file',
+                }) as FileNode,
+            ),
+          ],
+        };
+
+        return await createZip({
+          files: additionalFiles.files,
+          fileStructure: additionalFiles.structure,
+        });
+      }
+    }
   }
 }
