@@ -13,11 +13,10 @@ import { forwardRef, Inject, Logger, UseGuards } from '@nestjs/common';
 import { WsAuthGuard } from '@/guards/ws-auth.guard';
 import { ActionLogResDto } from '@/modules/action-logs/dto/action-log.res.dto';
 import process from 'node:process';
-import { getCorsOriginEarly } from '@/config/env.loader';
 
 @WebSocketGateway(parseInt(process.env.SOCKET_PORT, 10) || 8019, {
   cors: {
-    origin: getCorsOriginEarly(),
+    origin: ['https://fit.neu.edu.vn', 'http://localhost:3000'],
     methods: ['GET', 'POST'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
