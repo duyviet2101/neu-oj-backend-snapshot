@@ -15,7 +15,9 @@ import { paginate } from '@/utils/offset-pagination';
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { TestCase } from '@/schemas/test-case.schema';
 import { Submission } from '@/schemas/submission.schema';
-import moment from 'moment';
+import moment from 'moment-timezone';
+
+moment.tz.setDefault('Asia/Ho_Chi_Minh');
 
 @Injectable()
 export class ContestsService {
@@ -242,7 +244,7 @@ export class ContestsService {
     }
 
     // Check if the contest is currently active
-    const now = new Date();
+    const now = moment().toDate();
     if (contest.startTime && contest.startTime > now) {
       throw new BadRequestException(`contest_not_started`);
     }
@@ -275,7 +277,7 @@ export class ContestsService {
       if (
         signedUp.signUpTime &&
         contest.duration &&
-        moment(signedUp.signUpTime?.toString())
+        moment(signedUp.signUpTime)
           .add(contest.duration, 'minutes')
           .isBefore(now)
       ) {

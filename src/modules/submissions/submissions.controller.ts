@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Put,
-  Query,
-  UseInterceptors,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { SubmissionsService } from '@/modules/submissions/submissions.service';
 import { RunCodeReqDto } from '@/modules/submissions/dto/run-code.req.dto';
 import { RunCodeAsyncResDto } from '@/modules/submissions/dto/run-code-async.res.dto';
@@ -23,7 +14,6 @@ import { ListSubmissionUserReqDto } from '@/modules/submissions/dto/list-submiss
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { RunCodeSyncResDto } from '@/modules/submissions/dto/run-code-sync.res.dto';
 import { ListSubmissionProblemReqDto } from '@/modules/submissions/dto/list-submission-problem.req.dto';
-import { CacheInterceptor } from '@nestjs/cache-manager';
 
 @Controller('submissions')
 export class SubmissionsController {
@@ -100,7 +90,6 @@ export class SubmissionsController {
   }
 
   @Get('problems')
-  @UseInterceptors(CacheInterceptor)
   async getSubmissionsProblem(
     @Query() dto: ListSubmissionProblemReqDto,
     @CurrentUser() userToken: JwtPayloadType,
@@ -112,7 +101,6 @@ export class SubmissionsController {
   }
 
   @Get('problems/:id')
-  @UseInterceptors(CacheInterceptor)
   async getSubmissionProblem(
     @Param('id') submissionId: string,
     @CurrentUser() userToken: JwtPayloadType,

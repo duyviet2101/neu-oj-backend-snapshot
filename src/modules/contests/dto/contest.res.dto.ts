@@ -65,6 +65,9 @@ export class ContestResDto {
   @ValidateNested()
   createdBy: UserResDto;
 
+  @Expose()
+  createdAt: Date;
+
   @Type(() => UserResDto)
   @Expose()
   @ValidateNested()

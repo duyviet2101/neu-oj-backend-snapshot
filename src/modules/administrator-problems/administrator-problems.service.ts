@@ -184,7 +184,7 @@ export class AdministratorProblemsService {
         queries.status = reqDto.status;
       }
 
-      if (reqDto.published) {
+      if (reqDto.published && !reqDto.status) {
         queries.status = {
           $ne: StatusProblemEnum.DRAFT,
         };

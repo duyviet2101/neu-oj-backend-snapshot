@@ -49,6 +49,12 @@ class TestCase {
   _id: string;
 
   @Expose()
+  input: string;
+
+  @Expose()
+  output: string;
+
+  @Expose()
   index: number;
 
   @Expose()

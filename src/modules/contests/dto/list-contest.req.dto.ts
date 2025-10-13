@@ -1,5 +1,5 @@
 import { PageOptionsDto } from '@/common/dto/offset-pagination/page-options.dto';
-import { IsBoolean, IsOptional } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class ListContestReqDto extends PageOptionsDto {
@@ -12,4 +12,8 @@ export class ListContestReqDto extends PageOptionsDto {
     return value;
   })
   published?: boolean;
+
+  @IsOptional()
+  @IsEnum(['ended', 'ongoing'])
+  status?: 'ended' | 'ongoing';
 }
