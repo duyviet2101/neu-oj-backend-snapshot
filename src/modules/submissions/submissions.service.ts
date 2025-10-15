@@ -524,6 +524,28 @@ export class SubmissionsService {
       this.submissionModel.countDocuments(filter),
     ]);
 
+    const updatePromises = submissions
+      .filter(
+        (submission) =>
+          submission.status === StatusSubmissionEnum.InQueue ||
+          submission.status === StatusSubmissionEnum.Processing,
+      )
+      .map((submission) =>
+        this.updateSubmissionStatus(submission._id.toString(), userId, false),
+      );
+
+    await Promise.allSettled(updatePromises);
+
+    // Re-fetch submissions if any updates were needed
+    const updatedSubmissions =
+      updatePromises.length > 0
+        ? await this.problemSubmissionModel
+            .find(filter)
+            .sort({ createdAt: -1 })
+            .populate(['testCases.testCase'])
+            .lean()
+        : submissions;
+
     const metaDto = new OffsetPaginationDto(countResult, {
       limit: countResult,
       offset: 0,
@@ -532,7 +554,7 @@ export class SubmissionsService {
     });
 
     return new OffsetPaginatedDto(
-      plainToInstance(SubmissionResDto, submissions, {
+      plainToInstance(SubmissionResDto, updatedSubmissions, {
         enableCircularCheck: true,
       }),
       metaDto,
