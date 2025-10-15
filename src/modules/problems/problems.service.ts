@@ -24,7 +24,7 @@ import { ProblemSubmission } from '@/schemas/problem-submission.schema';
 export class ProblemsService {
   private readonly logger = new Logger(ProblemsService.name);
   private _userId: string;
-  private CACHE_TTL = 60000; // 1 minute
+  private CACHE_TTL = 10000; // 10 seconds
 
   constructor(
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
