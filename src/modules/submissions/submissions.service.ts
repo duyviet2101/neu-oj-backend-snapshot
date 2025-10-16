@@ -49,7 +49,11 @@ import {
   ProblemSubmissionDocument,
 } from '@/schemas/problem-submission.schema';
 import { Order } from '@/constants/app.constant';
-import { getScriptCode } from '@/constants/language.constant';
+import {
+  getScriptCode,
+  LANGUAGE_MAP,
+  LanguageInfo,
+} from '@/constants/language.constant';
 import { createZip } from '@/utils/create-zip.util';
 
 @Injectable()
@@ -91,6 +95,13 @@ export class SubmissionsService {
       callback_url,
     } = dto;
     try {
+      let language: LanguageInfo | undefined;
+      if (source_code && !additional_files) {
+        language = Object.values(LANGUAGE_MAP).find(
+          (lang) => lang.id === language_id,
+        );
+      }
+
       const response = await this.makeJudgeApiCall(
         '/submissions',
         'post',
@@ -101,6 +112,10 @@ export class SubmissionsService {
           stdin,
           expected_output,
           callback_url,
+          compiler_options:
+            !!language && !!language.compilerOptions
+              ? language.compilerOptions
+              : undefined,
         },
         { params: { base64_encoded, wait } },
       );

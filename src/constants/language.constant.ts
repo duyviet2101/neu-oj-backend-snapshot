@@ -2,16 +2,37 @@ export interface LanguageInfo {
   id: number;
   name: string;
   monacoLanguage: string;
+  compilerOptions?: string;
 }
 
 export const LANGUAGE_MAP: Record<string, LanguageInfo> = {
   asm: { id: 45, name: 'Assembly (NASM 2.14.02)', monacoLanguage: 'asm' },
   sh: { id: 46, name: 'Bash (5.0.0)', monacoLanguage: 'shell' },
   bas: { id: 47, name: 'Basic (FBC 1.07.1)', monacoLanguage: 'plaintext' },
-  c: { id: 50, name: 'C (GCC 9.2.0)', monacoLanguage: 'c' },
-  cpp: { id: 54, name: 'C++ (GCC 9.2.0)', monacoLanguage: 'cpp' },
-  cc: { id: 54, name: 'C++ (GCC 9.2.0)', monacoLanguage: 'cpp' },
-  cxx: { id: 54, name: 'C++ (GCC 9.2.0)', monacoLanguage: 'cpp' },
+  c: {
+    id: 50,
+    name: 'C (GCC 9.2.0)',
+    monacoLanguage: 'c',
+    compilerOptions: '-lm',
+  },
+  cpp: {
+    id: 54,
+    name: 'C++ (GCC 9.2.0)',
+    monacoLanguage: 'cpp',
+    compilerOptions: '-lm',
+  },
+  cc: {
+    id: 54,
+    name: 'C++ (GCC 9.2.0)',
+    monacoLanguage: 'cpp',
+    compilerOptions: '-lm',
+  },
+  cxx: {
+    id: 54,
+    name: 'C++ (GCC 9.2.0)',
+    monacoLanguage: 'cpp',
+    compilerOptions: '-lm',
+  },
   clj: { id: 86, name: 'Clojure (1.10.1)', monacoLanguage: 'clojure' },
   cs: { id: 51, name: 'C# (Mono 6.6.0.161)', monacoLanguage: 'csharp' },
   cob: { id: 77, name: 'COBOL (GnuCOBOL 2.2)', monacoLanguage: 'plaintext' },
