@@ -1380,6 +1380,7 @@ export class SubmissionsService {
     );
 
     const waiting = await this.submissionsQueue.getWaiting();
+    const delayed = await this.submissionsQueue.getDelayed();
     const active = await this.submissionsQueue.getActive();
     const completed = await this.submissionsQueue.getCompleted();
     const failed = await this.submissionsQueue.getFailed();
@@ -1387,15 +1388,23 @@ export class SubmissionsService {
     return {
       queue: {
         waiting: waiting.length,
+        delayed: delayed.length,
         active: active.length,
         completed: completed.length,
         failed: failed.length,
+        total: waiting.length + delayed.length + active.length,
       },
       jobs: {
         waiting: waiting.map((job) => ({
           id: job.id,
           data: job.data,
           delay: job.opts?.delay || 0,
+        })),
+        delayed: delayed.map((job) => ({
+          id: job.id,
+          data: job.data,
+          delay: job.opts?.delay || 0,
+          timestamp: job.timestamp,
         })),
         active: active.map((job) => ({
           id: job.id,
@@ -1452,5 +1461,21 @@ export class SubmissionsService {
         });
       }
     }
+  }
+
+  async updateSubmissionByContest(contestId: string) {
+    const submissions = await this.submissionModel.find({
+      contest: ensureObjectId(contestId),
+    });
+
+    const updatePromises = submissions.map((submission) =>
+      this.updateSubmissionStatus(submission._id.toString()),
+    );
+
+    await Promise.allSettled(updatePromises);
+
+    return {
+      message: `Updated ${submissions.length} submissions for contest ${contestId}`,
+    };
   }
 }

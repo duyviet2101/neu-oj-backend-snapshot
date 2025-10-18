@@ -39,6 +39,7 @@ import {
 } from '@/constants/cache.constant';
 import { AdministratorProblemsService } from '@/modules/administrator-problems/administrator-problems.service';
 import { UsersService } from '@/modules/users/users.service';
+import { SubmissionsService } from '@/modules/submissions/submissions.service';
 
 @Injectable()
 export class AdministratorContestsService {
@@ -53,6 +54,8 @@ export class AdministratorContestsService {
     private readonly problemsService: AdministratorProblemsService,
     @Inject(forwardRef(() => UsersService))
     private readonly usersService: UsersService,
+    @Inject(forwardRef(() => SubmissionsService))
+    private readonly submissionsService: SubmissionsService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
@@ -512,6 +515,10 @@ export class AdministratorContestsService {
     if (!contest) {
       throw new ValidationException(ErrorCode.CONTEST_NOT_FOUND);
     }
+
+    await this.submissionsService.updateSubmissionByContest(
+      convertSlugToId(slug),
+    );
 
     // Extract problem IDs for later use
     //const problemIds = contest.problems.map((item) => item.problem._id);

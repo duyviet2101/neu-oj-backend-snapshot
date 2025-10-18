@@ -36,6 +36,12 @@ export class SubmissionsQueueProcessor extends WorkerHost {
   }
 
   async process(job: Job<PrepareTestCaseJobData>) {
+    // Only process 'prepare-testcase' jobs
+    if (job.name !== 'prepare-testcase') {
+      this.logger.warn(`Skipping unknown job type: ${job.name}`);
+      return { success: false, skipped: true, reason: 'Unknown job type' };
+    }
+
     const {
       submissionId,
       problemId,
@@ -47,6 +53,9 @@ export class SubmissionsQueueProcessor extends WorkerHost {
 
     this.logger.log(
       `Processing prepare testcase job for submission: ${submissionId}`,
+    );
+    this.logger.debug(
+      `Job details - ID: ${job.id}, Name: ${job.name}, Delay: ${job.opts?.delay || 0}ms`,
     );
 
     try {
@@ -90,6 +99,9 @@ export class SubmissionsQueueProcessor extends WorkerHost {
 
       if (updatedSubmission) {
         this.logger.log(`Successfully updated submission: ${submissionId}`);
+        this.logger.debug(
+          `Submission ${submissionId} now has ${updatedSubmission.testCases.length} test cases`,
+        );
         return { success: true, submissionId, updated: true };
       } else {
         this.logger.warn(`Failed to update submission: ${submissionId}`);
