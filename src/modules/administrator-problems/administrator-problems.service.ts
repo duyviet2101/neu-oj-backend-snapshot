@@ -122,7 +122,10 @@ export class AdministratorProblemsService {
           );
       }
 
-      if (userId === '68b906f6d4906bc71f3fca52') {
+      if (
+        userId === '68b906f6d4906bc71f3fca52' ||
+        userId === '68420b3230ecc92739868536'
+      ) {
         allowed = true;
       }
 
@@ -167,7 +170,10 @@ export class AdministratorProblemsService {
           },
         ],
       };
-      if (userId === '68b906f6d4906bc71f3fca52') {
+      if (
+        userId === '68b906f6d4906bc71f3fca52' ||
+        userId === '68420b3230ecc92739868536'
+      ) {
         queries.$or.push({ createdBy: { $ne: null } });
       }
 
