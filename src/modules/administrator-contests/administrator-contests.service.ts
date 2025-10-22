@@ -16,6 +16,7 @@ import {
   RoleShareProblemEnum,
   StatusContestEnum,
   StatusSubmissionEnum,
+  StatusTestCaseSubmissionEnum,
 } from '@/constants/entity.enum.constant';
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { ValidationException } from '@/exceptions/validation.exception';
@@ -595,6 +596,8 @@ export class AdministratorContestsService {
           // Status of latest submission (first after sort)
           latestStatus: { $first: '$status' },
           latestSubmissionTime: { $first: '$createdAt' },
+          // Test cases info for latest submission
+          latestTestCases: { $first: '$testCases' },
 
           // Count different types of submissions
           passedCount: {
@@ -669,6 +672,7 @@ export class AdministratorContestsService {
               },
               latestStatus: '$latestStatus',
               latestSubmissionTime: '$latestSubmissionTime',
+              latestTestCases: '$latestTestCases',
               passedCount: '$passedCount',
               failedCount: '$failedCount',
               pendingCount: '$pendingCount',
@@ -728,6 +732,20 @@ export class AdministratorContestsService {
         // Add all problems (with or without submissions)
         Object.values(problems).forEach((problem) => {
           const probResult = problemResultsMap[problem._id];
+
+          // Calculate test case statistics from latest submission
+          let passedTestCases = 0;
+          let totalTestCases = 0;
+          if (
+            probResult?.latestTestCases &&
+            Array.isArray(probResult.latestTestCases)
+          ) {
+            totalTestCases = probResult.latestTestCases.length;
+            passedTestCases = probResult.latestTestCases.filter(
+              (tc) => tc.status === StatusTestCaseSubmissionEnum.Accepted,
+            ).length;
+          }
+
           userData[problem._id] = {
             _id: problem._id,
             name: problem.name,
@@ -737,6 +755,9 @@ export class AdministratorContestsService {
             isPassed: probResult?.isPassed || false,
             latestStatus: probResult?.latestStatus || null,
             latestSubmissionTime: probResult?.latestSubmissionTime || null,
+            // Test case statistics for latest submission
+            passedTestCases,
+            totalTestCases,
             // Detailed submission counts
             passedCount: probResult?.passedCount || 0,
             failedCount: probResult?.failedCount || 0,
@@ -749,7 +770,14 @@ export class AdministratorContestsService {
 
         return userData;
       })
-      .sort((a, b) => a.email.localeCompare(b.email));
+      .sort((a, b) => {
+        // Sort by number of solved problems (descending)
+        if (b.solved !== a.solved) {
+          return b.solved - a.solved;
+        }
+        // If equal, sort by name (ascending)
+        return a.name.localeCompare(b.name);
+      });
 
     return {
       data: allUsers,
