@@ -277,7 +277,7 @@ export class ContestsService {
       if (
         signedUp.signUpTime &&
         contest.duration &&
-        !contest.monitoring &&
+        contest.monitoring &&
         moment(signedUp.signUpTime)
           .add(contest.duration, 'minutes')
           .isBefore(now)
