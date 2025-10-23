@@ -28,9 +28,10 @@ export class ContestsController {
   @Post(':slug/sign-up')
   async signUp(
     @Param('slug') slug: string,
+    @Query('password') password: string,
     @CurrentUser() userToken: JwtPayloadType,
   ) {
-    return this.contestsService.signUpContest(slug, userToken.id);
+    return this.contestsService.signUpContest(slug, password, userToken.id);
   }
 
   @Post(':slug/leave')

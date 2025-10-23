@@ -78,6 +78,12 @@ export class Contest {
   status: StatusContestEnum;
 
   @Prop({
+    type: String,
+    required: false,
+  })
+  password?: string;
+
+  @Prop({
     type: [
       {
         user: {

@@ -33,7 +33,9 @@ export class ContestsService {
     userId?: string,
   ): Promise<OffsetPaginatedDto<ContestResDto>> {
     const queries: FilterQuery<Contest> = {
-      status: StatusContestEnum.PUBLIC,
+      status: {
+        $in: [StatusContestEnum.PUBLIC, StatusContestEnum.PUBLIC_WITH_PASSWORD],
+      },
       $or: [
         {
           // startTime: { $lte: new Date() },
@@ -85,7 +87,9 @@ export class ContestsService {
     const id = convertSlugToId(slug);
     const contest = await this.contestModel.findOne({
       _id: id,
-      status: StatusContestEnum.PUBLIC,
+      status: {
+        $in: [StatusContestEnum.PUBLIC, StatusContestEnum.PUBLIC_WITH_PASSWORD],
+      },
       $or: [
         { startTime: { $lte: new Date() }, endTime: { $gte: new Date() } },
         {
@@ -162,13 +166,39 @@ export class ContestsService {
     );
   }
 
-  async signUpContest(slug: string, userId: string): Promise<ContestResDto> {
+  async signUpContest(
+    slug: string,
+    password: string,
+    userId: string,
+  ): Promise<ContestResDto> {
     const contestId = convertSlugToId(slug);
+    const contest = await this.contestModel.findOne({
+      _id: contestId,
+      status: {
+        $in: [StatusContestEnum.PUBLIC, StatusContestEnum.PUBLIC_WITH_PASSWORD],
+      },
+    });
+    if (!contest) {
+      throw new NotFoundException(
+        `Contest with slug '${slug}' not found or not public.`,
+      );
+    }
+    if (
+      contest.status === StatusContestEnum.PUBLIC_WITH_PASSWORD &&
+      contest.password !== password
+    ) {
+      throw new BadRequestException(`incorrect_contest_password`);
+    }
 
     const updatedContest = await this.contestModel.findOneAndUpdate(
       {
         _id: contestId,
-        status: StatusContestEnum.PUBLIC,
+        status: {
+          $in: [
+            StatusContestEnum.PUBLIC,
+            StatusContestEnum.PUBLIC_WITH_PASSWORD,
+          ],
+        },
         'signUps.user': { $ne: userId },
       },
       {
