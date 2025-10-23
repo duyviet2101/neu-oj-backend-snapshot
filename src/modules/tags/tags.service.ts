@@ -21,6 +21,7 @@ import { Problem } from '@/schemas/problem.schema';
 import { StatusProblemEnum } from '@/constants/entity.enum.constant';
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { SubmissionsService } from '@/modules/submissions/submissions.service';
+import { UpdateTagDto } from '@/modules/tags/dto/update-tag.dto';
 
 @Injectable()
 export class TagsService {
@@ -155,5 +156,54 @@ export class TagsService {
         enableCircularCheck: true,
       },
     );
+  }
+
+  async update(
+    slug: string,
+    dto: UpdateTagDto,
+    userId: string,
+  ): Promise<TagResDto> {
+    const id = convertSlugToId(slug);
+
+    const tag = await this.tagModel.findOne({
+      _id: id,
+      createdBy: ensureObjectId(userId),
+    });
+
+    if (!tag) {
+      throw new ValidationException(ErrorCode.TAG_NOT_FOUND);
+    }
+
+    tag.name = dto.name ?? tag.name;
+
+    await tag.save();
+
+    return plainToInstance(TagResDto, tag.toJSON({ flattenObjectIds: true }), {
+      enableCircularCheck: true,
+    });
+  }
+
+  async remove(slug: string, userId: string): Promise<void> {
+    const id = convertSlugToId(slug);
+
+    const tag = await this.tagModel.findOne({
+      _id: id,
+      createdBy: ensureObjectId(userId),
+    });
+    if (!tag) {
+      throw new ValidationException(ErrorCode.TAG_NOT_FOUND);
+    }
+
+    const count = await this.problemModel.countDocuments({
+      tags: tag._id,
+    });
+
+    if (count > 0) {
+      throw new ValidationException(ErrorCode.TAG_IN_USE_CANNOT_DELETE);
+    }
+
+    await this.tagModel.deleteOne({
+      _id: id,
+    });
   }
 }

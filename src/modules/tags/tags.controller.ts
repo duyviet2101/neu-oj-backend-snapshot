@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseInterceptors,
@@ -15,6 +17,7 @@ import { CurrentUser } from '@/decorators/current-user.decorator';
 import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { CacheInterceptor } from '@nestjs/cache-manager';
+import { UpdateTagDto } from '@/modules/tags/dto/update-tag.dto';
 
 @Controller('tags')
 export class TagsController {
@@ -43,5 +46,22 @@ export class TagsController {
     @CurrentUser() userToken: JwtPayloadType,
   ): Promise<TagResDto> {
     return this.tagsService.findOne(slug, userToken?.id);
+  }
+
+  @Patch(':slug')
+  async update(
+    @Param('slug') slug: string,
+    @Body() dto: UpdateTagDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<TagResDto> {
+    return this.tagsService.update(slug, dto, userToken.id);
+  }
+
+  @Delete(':slug')
+  async remove(
+    @Param('slug') slug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<void> {
+    return this.tagsService.remove(slug, userToken.id);
   }
 }

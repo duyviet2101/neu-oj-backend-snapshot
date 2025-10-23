@@ -21,6 +21,7 @@ export enum ErrorCode {
 
   TAG_ALREADY_EXISTS = 'tag_already_exists',
   TAG_NOT_FOUND = 'tag_not_found',
+  TAG_IN_USE_CANNOT_DELETE = 'tag_in_use_cannot_delete',
   // Error
   E001 = 'user_error_username_or_email_exists',
   E002 = 'user_error_not_found',
