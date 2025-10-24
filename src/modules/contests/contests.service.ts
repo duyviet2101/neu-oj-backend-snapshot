@@ -266,7 +266,9 @@ export class ContestsService {
     const contestId = convertSlugToId(slug);
     const contest = await this.contestModel.findOne({
       _id: contestId,
-      status: StatusContestEnum.PUBLIC,
+      status: {
+        $in: [StatusContestEnum.PUBLIC, StatusContestEnum.PUBLIC_WITH_PASSWORD],
+      },
     });
 
     if (!contest) {
