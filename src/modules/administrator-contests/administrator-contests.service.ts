@@ -578,7 +578,33 @@ export class AdministratorContestsService {
         },
       },
       {
-        $sort: { createdAt: -1 }, // Sort by createdAt descending for each submission
+        $addFields: {
+          // Calculate passed test cases count for each submission
+          passedTestCasesCount: {
+            $size: {
+              $filter: {
+                input: '$testCases',
+                as: 'tc',
+                cond: {
+                  $eq: ['$$tc.status', StatusTestCaseSubmissionEnum.Accepted],
+                },
+              },
+            },
+          },
+          totalTestCasesCount: { $size: '$testCases' },
+          // Add a priority field: Accepted = 1, others = 0 for sorting
+          isAccepted: {
+            $cond: [{ $eq: ['$status', StatusSubmissionEnum.Accepted] }, 1, 0],
+          },
+        },
+      },
+      {
+        $sort: {
+          // Sort by: 1) Accepted status first, 2) Most passed test cases, 3) Latest submission
+          isAccepted: -1,
+          passedTestCasesCount: -1,
+          createdAt: -1,
+        },
       },
       {
         $group: {
@@ -593,10 +619,10 @@ export class AdministratorContestsService {
               createdAt: '$createdAt',
             },
           },
-          // Status of latest submission (first after sort)
+          // Best submission data (first after sort = Accepted or most passed test cases)
           latestStatus: { $first: '$status' },
           latestSubmissionTime: { $first: '$createdAt' },
-          // Test cases info for latest submission
+          // Test cases info for best submission
           latestTestCases: { $first: '$testCases' },
 
           // Count different types of submissions
@@ -720,6 +746,7 @@ export class AdministratorContestsService {
           name: user.name,
           avatar: user.avatar,
           solved: userSubmissions?.solved || 0,
+          totalScore: 0, // Will be calculated after processing all problems
         };
 
         // Create problem results map for faster lookup
@@ -736,6 +763,7 @@ export class AdministratorContestsService {
           // Calculate test case statistics from latest submission
           let passedTestCases = 0;
           let totalTestCases = 0;
+          let score = 0;
           if (
             probResult?.latestTestCases &&
             Array.isArray(probResult.latestTestCases)
@@ -744,7 +772,17 @@ export class AdministratorContestsService {
             passedTestCases = probResult.latestTestCases.filter(
               (tc) => tc.status === StatusTestCaseSubmissionEnum.Accepted,
             ).length;
+
+            // Calculate score: 100 if accepted (all tests passed), otherwise percentage
+            if (probResult?.isPassed) {
+              score = 100;
+            } else if (totalTestCases > 0) {
+              score = Math.round((passedTestCases / totalTestCases) * 100);
+            }
           }
+
+          // Add score to total
+          userData.totalScore += score;
 
           userData[problem._id] = {
             _id: problem._id,
@@ -758,6 +796,7 @@ export class AdministratorContestsService {
             // Test case statistics for latest submission
             passedTestCases,
             totalTestCases,
+            score,
             // Detailed submission counts
             passedCount: probResult?.passedCount || 0,
             failedCount: probResult?.failedCount || 0,
@@ -771,7 +810,11 @@ export class AdministratorContestsService {
         return userData;
       })
       .sort((a, b) => {
-        // Sort by number of solved problems (descending)
+        // Sort by total score (descending)
+        if (b.totalScore !== a.totalScore) {
+          return b.totalScore - a.totalScore;
+        }
+        // If equal score, sort by number of solved problems (descending)
         if (b.solved !== a.solved) {
           return b.solved - a.solved;
         }
