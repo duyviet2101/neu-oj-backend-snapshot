@@ -55,6 +55,8 @@ import {
   LanguageInfo,
 } from '@/constants/language.constant';
 import { createZip } from '@/utils/create-zip.util';
+import { DownloadContestSubmissionReqDto } from '@/modules/submissions/dto/download-contest-submission.req.dto';
+import { DownloadContestSubmissionResDto } from '@/modules/submissions/dto/download-contest-submission.res.dto';
 
 @Injectable()
 export class SubmissionsService {
@@ -1477,5 +1479,73 @@ export class SubmissionsService {
     return {
       message: `Updated ${submissions.length} submissions for contest ${contestId}`,
     };
+  }
+
+  async downloadContestSubmission(
+    dto: DownloadContestSubmissionReqDto,
+    userId: string,
+  ): Promise<DownloadContestSubmissionResDto> {
+    const contestId = convertSlugToId(dto.contestSlug);
+
+    const contest =
+      await this.administratorContestsService.getContestWithProblems(contestId);
+
+    if (!contest) {
+      throw new NotFoundException('Contest not found');
+    }
+
+    const problemIds = contest.problems.map((item) => item.problem._id);
+
+    const submissions = await this.submissionModel.aggregate([
+      {
+        $match: {
+          contest: ensureObjectId(contestId),
+          user: ensureObjectId(userId),
+          problem: { $in: problemIds },
+          isTest: false,
+        },
+      },
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $group: {
+          _id: '$problem',
+          latestSubmission: { $first: '$$ROOT' },
+        },
+      },
+      {
+        $replaceRoot: { newRoot: '$latestSubmission' },
+      },
+      {
+        $lookup: {
+          from: 'problems',
+          localField: 'problem',
+          foreignField: '_id',
+          as: 'problemDetail',
+        },
+      },
+      {
+        $unwind: '$problemDetail',
+      },
+      {
+        $project: {
+          problemName: '$problemDetail.name',
+          language: 1,
+          code: 1,
+          isMultipleFiles: 1,
+          answer: 1,
+          createdAt: 1,
+        },
+      },
+    ]);
+
+    return plainToInstance(
+      DownloadContestSubmissionResDto,
+      { submissions },
+      {
+        enableCircularCheck: true,
+      },
+    );
   }
 }

@@ -14,6 +14,7 @@ import { ListSubmissionUserReqDto } from '@/modules/submissions/dto/list-submiss
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { RunCodeSyncResDto } from '@/modules/submissions/dto/run-code-sync.res.dto';
 import { ListSubmissionProblemReqDto } from '@/modules/submissions/dto/list-submission-problem.req.dto';
+import { DownloadContestSubmissionResDto } from '@/modules/submissions/dto/download-contest-submission.res.dto';
 
 @Controller('submissions')
 export class SubmissionsController {
@@ -152,6 +153,17 @@ export class SubmissionsController {
     return await this.submissionsService.getUserSubmissionsInContest(
       userId,
       contestSlug,
+      userToken.id,
+    );
+  }
+
+  @Get('contest/:contestSlug/download')
+  async downloadContestSubmission(
+    @Param('contestSlug') contestSlug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<DownloadContestSubmissionResDto> {
+    return await this.submissionsService.downloadContestSubmission(
+      { contestSlug },
       userToken.id,
     );
   }
