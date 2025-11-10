@@ -41,6 +41,7 @@ import {
 import { AdministratorProblemsService } from '@/modules/administrator-problems/administrator-problems.service';
 import { UsersService } from '@/modules/users/users.service';
 import { SubmissionsService } from '@/modules/submissions/submissions.service';
+import { ReorderProblemContestReqDto } from '@/modules/contests/dto/reorder-problem-contest-req.dto';
 
 @Injectable()
 export class AdministratorContestsService {
@@ -224,12 +225,6 @@ export class AdministratorContestsService {
       _id: id,
     });
 
-    if (contest) {
-      contest.problems = contest.problems.filter(
-        (problem) => problem !== null && problem.problem !== null,
-      );
-    }
-
     const contestJson = omit(contest.toJSON({ flattenObjectIds: true }), []);
 
     return plainToInstance(
@@ -307,6 +302,11 @@ export class AdministratorContestsService {
       RoleShareProblemEnum.VIEW,
     );
 
+    const maxIndex = Math.max(
+      -1,
+      ...contest.problems.map((item) => item.index),
+    );
+
     const res = await this.contestModel.findOneAndUpdate(
       {
         _id: contestId,
@@ -314,6 +314,7 @@ export class AdministratorContestsService {
       {
         $push: {
           problems: {
+            index: maxIndex + 1,
             problem: dto.problemId,
             maxScore: dto.maxScore,
           },
@@ -373,6 +374,47 @@ export class AdministratorContestsService {
     return plainToInstance(
       ContestResDto,
       res.toJSON({ flattenObjectIds: true }),
+      { enableCircularCheck: true },
+    );
+  }
+
+  async reorderProblemsInContest(
+    contestSlug: string,
+    dto: ReorderProblemContestReqDto,
+    userId: string,
+  ) {
+    const contestId = convertSlugToId(contestSlug);
+
+    await this.checkAuthorizedUser(
+      contestId,
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    const bulkOps = dto.problems.map((item) => ({
+      updateOne: {
+        filter: {
+          _id: contestId,
+          'problems.problem': convertSlugToId(item.problemId),
+        },
+        update: {
+          $set: {
+            'problems.$.index': item.newIndex,
+          },
+          $setOnInsert: {
+            updatedBy: userId,
+          },
+        },
+      },
+    }));
+
+    await this.contestModel.bulkWrite(bulkOps);
+
+    const updatedContest = await this.contestModel.findById(contestId);
+
+    return plainToInstance(
+      ContestResDto,
+      updatedContest.toJSON({ flattenObjectIds: true }),
       { enableCircularCheck: true },
     );
   }

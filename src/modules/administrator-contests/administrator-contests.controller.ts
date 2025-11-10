@@ -18,6 +18,7 @@ import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto
 import { UpdateContestReqDto } from '@/modules/contests/dto/update-contest.req.dto';
 import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
 import { AddModSharedReqDto } from '@/modules/contests/dto/add-mod-shared.req.dto';
+import { ReorderProblemContestReqDto } from '@/modules/contests/dto/reorder-problem-contest-req.dto';
 
 @Controller('administrator-contests')
 export class AdministratorContestsController {
@@ -96,6 +97,19 @@ export class AdministratorContestsController {
     return this.administratorContestService.removeProblemFromContest(
       slug,
       problemId,
+      userToken.id,
+    );
+  }
+
+  @Patch(':slug/problems/reorder')
+  async reorderProblems(
+    @Param('slug') slug: string,
+    @Body() dto: ReorderProblemContestReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.administratorContestService.reorderProblemsInContest(
+      slug,
+      dto,
       userToken.id,
     );
   }

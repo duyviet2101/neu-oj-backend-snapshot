@@ -14,6 +14,7 @@ type SharedWith = {
 };
 
 type ProblemField = {
+  index?: number;
   problem: ProblemDocument;
   maxScore: number;
 };
@@ -184,4 +185,30 @@ ContestSchema.pre('save', function (next) {
     });
   }
   next();
+});
+
+const sortProblems = function (doc) {
+  if (doc && doc.problems && Array.isArray(doc.problems)) {
+    doc.problems = doc.problems
+      .filter((problem) => problem !== null && problem.problem !== null)
+      .sort((a, b) => (a.index || 0) - (b.index || 0));
+  }
+};
+
+ContestSchema.post('find', function (docs) {
+  if (Array.isArray(docs)) {
+    docs.forEach(sortProblems);
+  }
+});
+
+ContestSchema.post('findOne', function (doc) {
+  sortProblems(doc);
+});
+
+ContestSchema.post('findOneAndUpdate', function (doc) {
+  sortProblems(doc);
+});
+
+ContestSchema.post('save', function (doc) {
+  sortProblems(doc);
 });

@@ -18,6 +18,9 @@ export class SignUp {
 
 export class Problems {
   @Expose()
+  index: number;
+
+  @Expose()
   @Type(() => ProblemResDto)
   problem: ProblemResDto;
 

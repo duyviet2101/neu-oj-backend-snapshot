@@ -247,9 +247,13 @@ export class ContestsService {
     await this.contestModel.findOneAndUpdate(
       {
         _id: contestId,
-        status: StatusContestEnum.PUBLIC,
-        'signUps.user': convertSlugToId(userId),
-        // 'signUps.isLeaved': { $ne: true }, // Chỉ update nếu chưa leave
+        status: {
+          $in: [
+            StatusContestEnum.PUBLIC,
+            StatusContestEnum.PUBLIC_WITH_PASSWORD,
+          ],
+        },
+        'signUps.user': userId,
       },
       {
         $set: {
@@ -275,7 +279,6 @@ export class ContestsService {
       throw new NotFoundException(`Contest with slug '${slug}' not found.`);
     }
 
-    // Check if the contest is currently active
     const now = moment().toDate();
     if (contest.startTime && contest.startTime > now) {
       throw new BadRequestException(`contest_not_started`);
@@ -286,11 +289,9 @@ export class ContestsService {
     }
 
     if (userId) {
-      const isEditor =
-        userId === contest.createdBy._id.toString() ||
-        contest.sharedWith.some((item) => item.user._id.toString() === userId);
+      const isOwner = userId === contest.createdBy._id.toString();
 
-      if (isEditor) {
+      if (isOwner) {
         return true;
       }
 
@@ -299,22 +300,22 @@ export class ContestsService {
       );
 
       if (!signedUp) {
-        throw new NotFoundException(`user_not_signed_up`);
+        throw new BadRequestException(`user_not_signed_up`);
       }
 
-      if (signedUp.isLeaved && contest.monitoring) {
-        throw new NotFoundException(`user_has_left_contest`);
+      if (contest.monitoring === true && signedUp.isLeaved === true) {
+        throw new BadRequestException(`user_has_left_contest`);
       }
 
       if (
-        signedUp.signUpTime &&
+        contest.monitoring === true &&
         contest.duration &&
-        contest.monitoring &&
+        signedUp.signUpTime &&
         moment(signedUp.signUpTime)
           .add(contest.duration, 'minutes')
           .isBefore(now)
       ) {
-        throw new NotFoundException(`time_up`);
+        throw new BadRequestException(`time_up`);
       }
     }
 

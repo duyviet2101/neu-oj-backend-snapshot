@@ -199,6 +199,10 @@ export class AdministratorProblemsService {
         });
       }
 
+      if (reqDto.difficulty) {
+        queries.difficulty = reqDto.difficulty;
+      }
+
       const projection = {
         name: 1,
         slug: 1,
@@ -217,6 +221,7 @@ export class AdministratorProblemsService {
           skipCount: false,
           takeAll: false,
           projection,
+          noSort: true,
         },
       );
 

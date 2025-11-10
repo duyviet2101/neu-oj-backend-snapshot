@@ -352,8 +352,9 @@ export class SubmissionsService {
     dto: CreateSubmissionReqDto,
     userId: string,
   ): Promise<SubmissionResDto> {
-    if (dto.inContest || dto.contestId)
+    if (dto.inContest || dto.contestId) {
       await this.contestsService.checkValidContest(dto.contestId, userId);
+    }
 
     const { testCases, tokens } = await this.prepareTestCasesForSubmission(dto);
 

@@ -82,7 +82,6 @@ export class ListProblemReqDto extends PageOptionsDto {
   @IsEnum(ProblemDifficultyEnum)
   @IsOptional()
   @Transform(({ value }) => {
-    // Convert empty string to undefined
     if (value === '' || value === null) {
       return undefined;
     }
