@@ -221,7 +221,6 @@ export class AdministratorProblemsService {
           skipCount: false,
           takeAll: false,
           projection,
-          noSort: true,
         },
       );
 

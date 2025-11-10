@@ -18,7 +18,6 @@ export async function paginate<T>(
       | {
           $meta: any;
         };
-    noSort?: boolean;
   }>,
 ): Promise<[HydratedDocument<T>[], OffsetPaginationDto]> {
   const builder = model.find(filter);
@@ -33,7 +32,7 @@ export async function paginate<T>(
   }
   if (options?.sort) {
     builder.sort(options.sort);
-  } else if (!options?.noSort) {
+  } else if (!filter.$text) {
     builder.sort({ createdAt: -1 });
   }
 
