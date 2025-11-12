@@ -123,7 +123,15 @@ export const MULTIPLE_FILES_SCRIPTS: Record<number, ScriptCode> = {
     compile: '/usr/lib/jvm/jdk-21.0.2/bin/javac -Xlint:none {{filename}}',
   },
   [LANGUAGE_MAP_MULTIPLE_FILES.py.id]: {
-    run: '/usr/local/miniconda/bin/python {{filename}}',
+    // run: '/usr/local/miniconda/bin/python {{filename}}',
+    run: `/usr/local/miniconda/bin/python {{filename}}
+for img in ./*.{png,jpg,jpeg,gif,bmp}; do
+  if [ -f "$img" ]; then
+    echo "===START:\${img##*/}===" 1>&2
+    base64 -w0 "$img" 1>&2
+    echo "\n===END:\${img##*/}===" 1>&2
+  fi
+done`,
   },
 };
 

@@ -35,6 +35,47 @@ export class FilesService {
     }
   }
 
+  async uploadBase64Image(
+    base64Data: string,
+    fileName: string,
+  ): Promise<string> {
+    try {
+      if (await this.fileExists(fileName)) {
+        return await this.getFileUrl(fileName);
+      }
+
+      // Remove data:image/xxx;base64, prefix if exists
+      const base64String = base64Data.replace(/^data:image\/\w+;base64,/, '');
+      const buffer = Buffer.from(base64String, 'base64');
+
+      const uniqueFileName = `${fileName}`;
+      await this.minioClient.putObject(
+        this.bucketName,
+        uniqueFileName,
+        buffer,
+        buffer.length,
+      );
+
+      return await this.getFileUrl(uniqueFileName);
+    } catch (error) {
+      console.error('Error uploading base64 image to MinIO:', error);
+      throw new InternalServerErrorException('Failed to upload base64 image');
+    }
+  }
+
+  async fileExists(fileName: string): Promise<boolean> {
+    try {
+      await this.minioClient.statObject(this.bucketName, fileName);
+      return true;
+    } catch (error) {
+      if (error.code === 'NotFound') {
+        return false;
+      }
+      console.error('Error checking file existence in MinIO:', error);
+      throw new InternalServerErrorException('Failed to check file existence');
+    }
+  }
+
   async getFileUrl(fileName: string): Promise<string> {
     return `${this.configService.get<string>(`app.minioPublicUrl`)}/${this.bucketName}/${fileName}`;
   }

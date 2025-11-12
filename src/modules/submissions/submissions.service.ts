@@ -57,6 +57,7 @@ import {
 import { createZip } from '@/utils/create-zip.util';
 import { DownloadContestSubmissionReqDto } from '@/modules/submissions/dto/download-contest-submission.req.dto';
 import { DownloadContestSubmissionResDto } from '@/modules/submissions/dto/download-contest-submission.res.dto';
+import { FilesService } from '@/modules/files/files.service';
 
 @Injectable()
 export class SubmissionsService {
@@ -81,6 +82,7 @@ export class SubmissionsService {
     private readonly usersService: UsersService,
     @InjectQueue('submissions-queue') private readonly submissionsQueue: Queue,
     private readonly configService: ConfigService<AllConfigType>,
+    private readonly filesService: FilesService,
   ) {}
 
   async runCode(
@@ -122,13 +124,17 @@ export class SubmissionsService {
         { params: { base64_encoded, wait } },
       );
 
-      return wait === false
-        ? plainToInstance(RunCodeAsyncResDto, response, {
-            enableCircularCheck: true,
-          })
-        : plainToInstance(RunCodeSyncResDto, response, {
-            enableCircularCheck: true,
-          });
+      if (wait === false) {
+        return plainToInstance(RunCodeAsyncResDto, response, {
+          enableCircularCheck: true,
+        });
+      }
+
+      const syncResponse = plainToInstance(RunCodeSyncResDto, response, {
+        enableCircularCheck: true,
+      });
+
+      return await this.processImagesInResponse(syncResponse);
     } catch (error) {
       throw new ValidationException(error.message);
     }
@@ -142,9 +148,29 @@ export class SubmissionsService {
       { params: { base64_encoded: true } },
     );
 
-    return plainToInstance(RunCodeSyncResDto, response, {
+    const syncResponse = plainToInstance(RunCodeSyncResDto, response, {
       enableCircularCheck: true,
     });
+
+    // Extract and upload images from stderr
+    const processedResponse = await this.processImagesInResponse(syncResponse);
+
+    // Decode other fields
+    return {
+      ...processedResponse,
+      stdout: processedResponse.stdout
+        ? decodeBase64(processedResponse.stdout)
+        : null,
+      message: processedResponse.message
+        ? decodeBase64(processedResponse.message)
+        : null,
+      compile_output: processedResponse.compile_output
+        ? decodeBase64(processedResponse.compile_output)
+        : null,
+      stderr: processedResponse.stderr
+        ? decodeBase64(processedResponse.stderr)
+        : null,
+    };
   }
 
   async callbackRunCode(dto: any) {
@@ -161,6 +187,130 @@ export class SubmissionsService {
       compile_output: res.compile_output
         ? decodeBase64(res.compile_output)
         : null,
+    };
+  }
+
+  /**
+   * Extract images from stderr that are in the format:
+   * ===START:filename.png===
+   * <base64 data>
+   * ===END:filename.png===
+   */
+  private extractImagesFromStderr(
+    token: string,
+    stderr: string,
+  ): Array<{
+    name: string;
+    originalName: string;
+    base64Data: string;
+  }> {
+    const images: Array<{
+      name: string;
+      originalName: string;
+      base64Data: string;
+    }> = [];
+
+    if (!stderr) {
+      return images;
+    }
+
+    // Regular expression to match the image blocks
+    const imageRegex = /===START:(.+?)===([\s\S]*?)===END:\1===/g;
+    let match;
+
+    while ((match = imageRegex.exec(stderr)) !== null) {
+      const originalName = match[1];
+      const fileName = `${token}_${originalName}`;
+      const base64Data = match[2].trim();
+
+      images.push({
+        name: fileName,
+        originalName: originalName,
+        base64Data,
+      });
+    }
+
+    return images;
+  }
+
+  /**
+   * Upload extracted images to MinIO and return URLs
+   */
+  private async uploadExtractedImages(
+    images: Array<{ name: string; originalName: string; base64Data: string }>,
+  ): Promise<Array<{ name: string; url: string }>> {
+    const uploadPromises = images.map(async (image) => {
+      try {
+        const url = await this.filesService.uploadBase64Image(
+          image.base64Data,
+          image.name,
+        );
+        return { name: image.originalName, url };
+      } catch (error) {
+        this.logger.error(
+          `Failed to upload image ${image.name}:`,
+          error.message,
+        );
+        return null;
+      }
+    });
+
+    const results = await Promise.allSettled(uploadPromises);
+    return results
+      .filter(
+        (
+          result,
+        ): result is PromiseFulfilledResult<{ name: string; url: string }> =>
+          result.status === 'fulfilled' && result.value !== null,
+      )
+      .map((result) => result.value);
+  }
+
+  /**
+   * Process response to extract and upload images from stderr
+   */
+  private async processImagesInResponse(
+    res: RunCodeSyncResDto,
+  ): Promise<RunCodeSyncResDto> {
+    // Decode stderr first
+    const decodedStderr = res.stderr ? decodeBase64(res.stderr) : null;
+
+    if (!decodedStderr) {
+      return res;
+    }
+
+    // Extract images from stderr
+    const extractedImages = this.extractImagesFromStderr(
+      res.token,
+      decodedStderr,
+    );
+
+    if (extractedImages.length === 0) {
+      return res;
+    }
+
+    // Upload images and get URLs
+    const uploadedImages = await this.uploadExtractedImages(extractedImages);
+
+    // Remove image data from stderr using original filename
+    let cleanedStderr = decodedStderr;
+    extractedImages.forEach((img) => {
+      // Escape special regex characters in the original filename
+      const escapedName = img.originalName.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        '\\$&',
+      );
+      const imageBlock = new RegExp(
+        `===START:${escapedName}===[\\s\\S]*?===END:${escapedName}===`,
+        'g',
+      );
+      cleanedStderr = cleanedStderr.replace(imageBlock, '');
+    });
+
+    return {
+      ...res,
+      stderr: cleanedStderr.trim() ? encodeBase64(cleanedStderr) : null,
+      images: uploadedImages,
     };
   }
 
@@ -1446,7 +1596,13 @@ export class SubmissionsService {
         additionalFiles.structure = {
           ...additionalFiles.structure,
           children: [
-            ...(additionalFiles.structure.children || []),
+            ...(additionalFiles.structure.children?.filter(
+              (file) =>
+                !(
+                  file.type === 'file' &&
+                  (file.id === 'run' || file.id === 'compile')
+                ),
+            ) || []),
             ...Object.keys(scriptFiles).map(
               (fileName) =>
                 ({

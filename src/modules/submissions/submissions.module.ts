@@ -16,6 +16,7 @@ import {
   ProblemSubmission,
   ProblemSubmissionSchema,
 } from '@/schemas/problem-submission.schema';
+import { FilesModule } from '@/modules/files/files.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import {
       name: 'submissions-queue',
     }),
     TestCasesModule,
+    FilesModule,
     forwardRef(() => AdministratorContestsModule),
     forwardRef(() => ContestsModule),
     forwardRef(() => UsersModule),

@@ -47,4 +47,7 @@ export class RunCodeSyncResDto {
 
   @Expose()
   index?: number | null;
+
+  @Expose()
+  images?: Array<{ name: string; url: string }>;
 }
