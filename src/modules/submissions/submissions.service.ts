@@ -218,7 +218,7 @@ export class SubmissionsService {
         language_id: dto.language.id,
         base64_encoded: true,
         wait: true,
-        callback_url: this.callbackUrl,
+        // callback_url: this.callbackUrl,
       });
     } else {
       const additionalFilesBase64 = await this.processMultipleFilesAnswer(dto);
@@ -230,7 +230,7 @@ export class SubmissionsService {
         language_id: 89,
         base64_encoded: true,
         wait: true,
-        callback_url: this.callbackUrl,
+        // callback_url: this.callbackUrl,
       });
     }
     const newId = new Types.ObjectId();
@@ -266,7 +266,7 @@ export class SubmissionsService {
           language_id: dto.language.id,
           base64_encoded: true,
           wait: true,
-          callback_url: this.callbackUrl,
+          // callback_url: this.callbackUrl,
         });
 
         return {
@@ -288,7 +288,7 @@ export class SubmissionsService {
           language_id: 89,
           base64_encoded: true,
           wait: true,
-          callback_url: this.callbackUrl,
+          // callback_url: this.callbackUrl,
         });
 
         return {
@@ -322,7 +322,7 @@ export class SubmissionsService {
         language_id: dto.language.id,
         base64_encoded: true,
         wait: true,
-        callback_url: this.callbackUrl,
+        // callback_url: this.callbackUrl,
       });
     } else {
       const additionalFilesBase64 = await this.processMultipleFilesAnswer(dto);
@@ -333,7 +333,7 @@ export class SubmissionsService {
         language_id: 89,
         base64_encoded: true,
         wait: true,
-        callback_url: this.callbackUrl,
+        // callback_url: this.callbackUrl,
       });
     }
 
@@ -399,7 +399,7 @@ export class SubmissionsService {
             language_id: dto.language.id,
             base64_encoded: true,
             wait: false,
-            callback_url: this.callbackUrl,
+            // callback_url: this.callbackUrl,
           });
           tokens[testCase._id.toString()] = res.token;
         });
@@ -416,7 +416,7 @@ export class SubmissionsService {
             language_id: 89,
             base64_encoded: true,
             wait: false,
-            callback_url: this.callbackUrl,
+            // callback_url: this.callbackUrl,
           });
           tokens[testCase._id.toString()] = res.token;
         });
@@ -434,7 +434,7 @@ export class SubmissionsService {
           language_id: dto.language.id,
           base64_encoded: true,
           wait: false,
-          callback_url: this.callbackUrl,
+          // callback_url: this.callbackUrl,
         });
       } else {
         const additionalFilesBase64 =
@@ -446,7 +446,7 @@ export class SubmissionsService {
           language_id: 89,
           base64_encoded: true,
           wait: false,
-          callback_url: this.callbackUrl,
+          // callback_url: this.callbackUrl,
         });
       }
 
