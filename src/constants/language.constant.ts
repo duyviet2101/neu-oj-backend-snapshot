@@ -125,11 +125,11 @@ export const MULTIPLE_FILES_SCRIPTS: Record<number, ScriptCode> = {
   [LANGUAGE_MAP_MULTIPLE_FILES.py.id]: {
     // run: '/usr/local/miniconda/bin/python {{filename}}',
     run: `/usr/local/miniconda/bin/python {{filename}}
-for img in ./*.{png,jpg,jpeg,gif,bmp}; do
+for img in $(stat -c '%W %n' ./*.{png,jpg,jpeg,gif,bmp} 2>/dev/null | sort -n | cut -d' ' -f2-); do
   if [ -f "$img" ]; then
     echo "===START:\${img##*/}===" 1>&2
     base64 -w0 "$img" 1>&2
-    echo "\n===END:\${img##*/}===" 1>&2
+    echo "===END:\${img##*/}===" 1>&2
   fi
 done`,
   },
