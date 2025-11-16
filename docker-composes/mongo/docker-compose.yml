@@ -1,0 +1,14 @@
+services:
+  mongo_neu_oj:
+    image: mongodb/mongodb-community-server:latest
+    environment:
+      MONGODB_INITDB_ROOT_USERNAME: root
+      MONGODB_INITDB_ROOT_PASSWORD: changeme
+    ports:
+      - '8015:27017'
+    volumes:
+      - mongodb:/data/db
+    restart: always
+volumes:
+  mongodb:
+    driver: local

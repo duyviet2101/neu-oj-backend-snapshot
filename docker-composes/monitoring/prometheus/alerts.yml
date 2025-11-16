@@ -1,0 +1,7 @@
+groups:
+  - name: basic_alerts
+    interval: 30s
+    rules:
+      # Có thể thêm alert rules sau
+      []
+

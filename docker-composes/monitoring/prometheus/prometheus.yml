@@ -1,0 +1,80 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'coding-contest-system'
+
+# Alert manager (optional)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+# Load alert rules
+rule_files:
+  - 'alerts.yml'
+
+scrape_configs:
+  # Server 1 - Node Exporter (metrics của server: CPU, RAM, Disk, Network)
+  - job_name: 'server1-node'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          server: 'server1'
+          role: 'main'
+
+
+  - job_name: 'server2-node'
+    static_configs:
+      - targets: ['10.2.13.54:9100']
+        labels:
+          server: 'server2'
+          role: 'judge'
+
+  # Redis metrics
+  # - job_name: 'redis'
+  #   static_configs:
+  #     - targets: ['redis-exporter:9121']
+  #       labels:
+  #         server: 'server1'
+
+  # Postgres metrics
+  # - job_name: 'postgres'
+  #   static_configs:
+  #     - targets: ['postgres-exporter:9187']
+  #       labels:
+  #         server: 'server1'
+
+  # Backend API metrics
+  - job_name: 'neu-oj-backend'
+    static_configs:
+      - targets: ['host.docker.internal:8020']  # Endpoint /metrics của BE
+        labels:
+          app: 'neu-oj'
+          server: 'server1'
+          component: 'backend'
+    metrics_path: '/neu-oj-metrics'  # Đường dẫn metrics của bạn
+    scrape_interval: 15s
+
+  # # Judge0 Server 1 metrics
+  # - job_name: 'judge0-server1'
+  #   static_configs:
+  #     - targets: ['judge0-api:2358']  # Nếu Judge0 expose metrics
+  #       labels:
+  #         server: 'server1'
+  #         component: 'judge'
+
+  # # Judge0 Server 2 metrics
+  # - job_name: 'judge0-server2'
+  #   static_configs:
+  #     - targets: ['<SERVER_2_IP>:2358']
+  #       labels:
+  #         server: 'server2'
+  #         component: 'judge'
+
+  # Nginx metrics (cần nginx-prometheus-exporter)
+  # - job_name: 'nginx'
+  #   static_configs:
+  #     - targets: ['nginx-exporter:9113']
+  #       labels:
+  #         server: 'server1'
