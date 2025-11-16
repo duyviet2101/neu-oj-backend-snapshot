@@ -24,6 +24,7 @@ import { ActionLogsModule } from './modules/action-logs/action-logs.module';
 import { BullModule } from '@nestjs/bullmq';
 import { ReportsModule } from './modules/reports/reports.module';
 import { FilesModule } from './modules/files/files.module';
+import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 
 @Module({
   // providers: [
@@ -33,6 +34,13 @@ import { FilesModule } from './modules/files/files.module';
   //   },
   // ],
   imports: [
+    PrometheusModule.register({
+      path: '/neu-oj-metrics',
+      defaultLabels: {
+        app: 'Neu OJ',
+        env: process.env.NODE_ENV,
+      },
+    }),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `.env`,
