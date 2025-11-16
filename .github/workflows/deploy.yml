@@ -2,7 +2,7 @@ name: Node.js CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ['main']
 
 jobs:
   build:
@@ -15,11 +15,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v3
-#      - name: Use Node.js ${{ matrix.node-version }}
-#        uses: actions/setup-node@v3
-#        with:
-#          node-version: ${{ matrix.node-version }}
-#          cache: 'yarn'
+      #      - name: Use Node.js ${{ matrix.node-version }}
+      #        uses: actions/setup-node@v3
+      #        with:
+      #          node-version: ${{ matrix.node-version }}
+      #          cache: 'yarn'
       - run: yarn install --immutable
       - name: create .env file
         run: |
@@ -48,7 +48,7 @@ jobs:
           echo "MINIO_PUBLIC_URL=${{secrets.MINIO_PUBLIC_URL}}" >> .env
           echo "MINIO_ACCESS_KEY=${{secrets.MINIO_ACCESS_KEY}}" >> .env
           echo "MINIO_SECRET_KEY=${{secrets.MINIO_SECRET_KEY}}" >> .env
-          
+          echo "APP_LOG_FILE_PATH=/var/log/neu-oj/app.log" >> .env
       - name: Build
         run: yarn build
       - run: pm2 restart neu-oj-backend

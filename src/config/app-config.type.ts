@@ -6,6 +6,7 @@ export type AppConfig = {
   debug: boolean;
   logLevel: string;
   logService: string;
+  logFilePath?: string;
   corsOrigin: boolean | string | RegExp | (string | RegExp)[];
   judgeApiUrl: string;
   judgeAuthToken: string;

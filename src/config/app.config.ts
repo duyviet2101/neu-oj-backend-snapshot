@@ -45,6 +45,10 @@ class EnvironmentVariablesValidator {
   APP_LOG_SERVICE: string;
 
   @IsString()
+  @IsOptional()
+  APP_LOG_FILE_PATH: string;
+
+  @IsString()
   @Matches(
     /^(true|false|\*|([\w]+:\/\/)?([\w.-]+)(:[0-9]+)?)?(,([\w]+:\/\/)?([\w.-]+)(:[0-9]+)?)*$/,
   )
@@ -96,6 +100,7 @@ export default registerAs<AppConfig>('app', () => {
     redisUrl: process.env.REDIS_URL,
     logLevel: process.env.APP_LOG_LEVEL || 'warn',
     logService: process.env.APP_LOG_SERVICE || LogService.CONSOLE,
+    logFilePath: process.env.APP_LOG_FILE_PATH,
     judgeApiUrl: process.env.JUDGE_API_URL,
     judgeAuthToken: process.env.JUDGE_AUTH_TOKEN,
     minioEndpoint: process.env.MINIO_ENDPOINT,
