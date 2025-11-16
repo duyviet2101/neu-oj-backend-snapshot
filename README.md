@@ -372,6 +372,10 @@ yarn format         # Code formatting
 - Write tests for new features
 - Update documentation for API changes
 
+  ### Monitor
+
+- http://101.96.66.220:8007
+
 ## 📄 License
 
 This project is licensed under the [UNLICENSED](LICENSE) - Private use only.
