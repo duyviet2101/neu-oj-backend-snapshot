@@ -154,14 +154,35 @@ async function loggerFactory(
         );
       },
     },
-    serializers: isDebug
-      ? {
-          req: (req) => {
-            req.body = req.raw.body;
-            return req;
+    serializers: {
+      req: (req) => {
+        return {
+          id: req.id,
+          method: req.method,
+          url: req.url,
+          query: req.query,
+          params: req.params,
+          headers: {
+            host: req.headers.host,
+            'user-agent': req.headers['user-agent'],
+            'content-type': req.headers['content-type'],
+            referer: req.headers.referer,
           },
-        }
-      : undefined,
+          remoteAddress: req.remoteAddress,
+          remotePort: req.remotePort,
+          body: req.raw?.body, // Request body
+        };
+      },
+      res: (res) => {
+        return {
+          statusCode: res.statusCode,
+          headers: {
+            'content-type': res.headers?.['content-type'],
+            'content-length': res.headers?.['content-length'],
+          },
+        };
+      },
+    },
     customSuccessMessage,
     // customReceivedMessage,
     customErrorMessage,
