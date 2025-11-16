@@ -142,6 +142,18 @@ async function loggerFactory(
   const pinoHttpOptions: Options = {
     level: logLevel,
     genReqId: isDebug ? genReqId : undefined,
+    // Skip logging for health check and metrics endpoints
+    autoLogging: {
+      ignore: (req: IncomingMessage) => {
+        const url = req.url || '';
+        return (
+          url.includes('/neu-oj-metrics') ||
+          url.includes('/health') ||
+          url.includes('/health/liveness') ||
+          url.includes('/health/readiness')
+        );
+      },
+    },
     serializers: isDebug
       ? {
           req: (req) => {
