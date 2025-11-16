@@ -25,6 +25,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { ReportsModule } from './modules/reports/reports.module';
 import { FilesModule } from './modules/files/files.module';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   // providers: [
@@ -34,6 +35,14 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
   //   },
   // ],
   imports: [
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60000,
+          limit: 10,
+        },
+      ],
+    }),
     PrometheusModule.register({
       path: '/neu-oj-metrics',
       defaultLabels: {

@@ -20,6 +20,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
   });
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-expect-error
+  app.set('trust proxy', 'loopback');
 
   app.useLogger(app.get(Logger));
 
