@@ -26,6 +26,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { FilesModule } from './modules/files/files.module';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { StatisticsModule } from './modules/statistics/statistics.module';
 
 @Module({
   // providers: [
@@ -38,8 +39,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
     ThrottlerModule.forRoot({
       throttlers: [
         {
-          ttl: 60000,
-          limit: 10,
+          ttl: 0,
+          limit: 0,
         },
       ],
     }),
@@ -135,6 +136,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
     ActionLogsModule,
     ReportsModule,
     FilesModule,
+    StatisticsModule,
   ],
 })
 export class AppModule {}

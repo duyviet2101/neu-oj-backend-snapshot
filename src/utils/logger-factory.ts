@@ -56,29 +56,6 @@ function consoleLoggingConfig(): Options {
   };
 }
 
-function fileLoggingConfig(logFilePath: string): Options {
-  // Ensure directory exists
-  const logDir = path.dirname(logFilePath);
-  if (!fs.existsSync(logDir)) {
-    fs.mkdirSync(logDir, { recursive: true });
-  }
-
-  return {
-    messageKey: 'message', // Loki-friendly message key
-    transport: {
-      target: 'pino-roll',
-      options: {
-        file: logFilePath,
-        frequency: 'daily', // Rotate daily
-        size: '50m', // Max 50MB per file
-        mkdir: true,
-        extension: '.log',
-        // JSON format - no pretty printing for Loki
-      },
-    },
-  };
-}
-
 function multiTransportConfig(logFilePath: string): Options {
   // Ensure directory exists
   const logDir = path.dirname(logFilePath);

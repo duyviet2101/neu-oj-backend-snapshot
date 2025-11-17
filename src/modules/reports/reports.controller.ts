@@ -9,15 +9,18 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ReportsService } from './reports.service';
-import { CreateReportReqDto } from './dto/create-report.req.dto';
-import { ListReportsReqDto } from './dto/list-reports.req.dto';
-import { UpdateReportStatusReqDto } from './dto/update-report-status.req.dto';
+import {
+  CreateReportReqDto,
+  ListReportsReqDto,
+  UpdateReportStatusReqDto,
+} from '@/modules/reports/dto';
 import { ReportResDto } from './dto/report.res.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { AuthGuard } from '@/guards/auth.guard';
 import { CurrentUser } from '@/decorators/current-user.decorator';
 import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
 import { AuthOptional } from '@/decorators/auth-optional.decorator';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('reports')
 export class ReportsController {
@@ -25,6 +28,12 @@ export class ReportsController {
 
   @Post()
   @AuthOptional()
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
   async create(
     @Body() createReportDto: CreateReportReqDto,
     @CurrentUser() user?: JwtPayloadType,
