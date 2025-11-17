@@ -103,11 +103,15 @@ export class ContestsService {
       contest.problems = contest.problems.filter(
         (problem) => problem !== null && problem.problem !== null,
       );
+    } else {
+      throw new NotFoundException(
+        `Contest with slug '${slug}' not found or not public.`,
+      );
     }
 
     const problems: object[] = [];
 
-    for (let i = 0; i < contest.problems.length; i++) {
+    for (let i = 0; i < contest?.problems?.length; i++) {
       const problem: any = contest.problems[i].problem.toJSON({
         flattenObjectIds: true,
       });
@@ -149,7 +153,7 @@ export class ContestsService {
     //   userId === contest.createdBy._id.toString() ||
     //   contest.sharedWith.some((item) => item.user._id.toString() === userId);
 
-    const signedUp = contest.signUps.find(
+    const signedUp = contest?.signUps?.find(
       (item) => item?.user?._id?.toString() === userId,
     );
 
