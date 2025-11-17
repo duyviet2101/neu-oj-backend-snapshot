@@ -346,6 +346,7 @@ yarn format         # Code formatting
 - Error tracking and alerting
 - Performance metrics
 - Queue monitoring
+- Grafana + Prometheus + Loki + Promtail: http://101.96.66.220:8007
 
 ## 🔐 Security Features
 
@@ -371,10 +372,6 @@ yarn format         # Code formatting
 - Implement comprehensive error handling
 - Write tests for new features
 - Update documentation for API changes
-
-  ### Monitor
-
-- http://101.96.66.220:8007
 
 ## 📄 License
 
