@@ -15,7 +15,6 @@ import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto
 import { RunCodeSyncResDto } from '@/modules/submissions/dto/run-code-sync.res.dto';
 import { ListSubmissionProblemReqDto } from '@/modules/submissions/dto/list-submission-problem.req.dto';
 import { DownloadContestSubmissionResDto } from '@/modules/submissions/dto/download-contest-submission.res.dto';
-import { Throttle } from '@nestjs/throttler';
 
 @Controller('submissions')
 export class SubmissionsController {
@@ -31,12 +30,12 @@ export class SubmissionsController {
 
   @Post('run-code')
   @Public()
-  @Throttle({
-    default: {
-      limit: 10,
-      ttl: 60000,
-    },
-  })
+  // @Throttle({
+  //   default: {
+  //     limit: 10,
+  //     ttl: 60000,
+  //   },
+  // })
   async runCode(
     @Body() dto: RunCodeReqDto,
   ): Promise<RunCodeAsyncResDto | RunCodeSyncResDto> {
