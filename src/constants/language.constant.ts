@@ -149,9 +149,14 @@ export const getScriptCode = ({
     return { run: '', compile: '' };
   }
 
+  let runFilename = filename;
+  if (runFilename.includes('.java') && runFilename.endsWith('.java')) {
+    runFilename = runFilename.replace('.java', '');
+  }
+
   // Replace filename placeholder if provided
   return {
-    run: script.run.replace('{{filename}}', filename),
+    run: script.run.replace('{{filename}}', runFilename),
     compile: script?.compile?.replace('{{filename}}', filename) || '',
   };
 };
