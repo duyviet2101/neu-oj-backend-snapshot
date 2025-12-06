@@ -1653,6 +1653,12 @@ export class SubmissionsService {
 
     const problemIds = contest.problems.map((item) => item.problem._id);
 
+    // Create a map from problemId to index in contest
+    const problemIndexMap = new Map<string, number>();
+    contest.problems.forEach((item) => {
+      problemIndexMap.set(item.problem._id.toString(), item.index);
+    });
+
     const submissions = await this.submissionModel.aggregate([
       {
         $match: {
@@ -1687,6 +1693,7 @@ export class SubmissionsService {
       },
       {
         $project: {
+          problem: 1,
           problemName: '$problemDetail.name',
           language: 1,
           code: 1,
@@ -1697,9 +1704,15 @@ export class SubmissionsService {
       },
     ]);
 
+    // Add problem index from contest to each submission
+    const submissionsWithIndex = submissions.map((submission) => ({
+      ...submission,
+      index: problemIndexMap.get(submission.problem.toString()) ?? 0,
+    }));
+
     return plainToInstance(
       DownloadContestSubmissionResDto,
-      { submissions },
+      { submissions: submissionsWithIndex, contestName: contest.name },
       {
         enableCircularCheck: true,
       },

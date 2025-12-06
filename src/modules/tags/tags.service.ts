@@ -46,7 +46,7 @@ export class TagsService {
       // Check if tag with the same name already exists
       const existingTag = await this.tagModel.findOne({
         name: createTagDto.name,
-        createdBy: ensureObjectId(creatorId),
+        // createdBy: ensureObjectId(creatorId),
       });
 
       if (existingTag) {

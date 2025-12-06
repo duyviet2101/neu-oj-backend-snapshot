@@ -98,4 +98,7 @@ export class ContestResDto {
 
   @Expose()
   sharedWith: SharedWith[];
+
+  @Expose()
+  password?: string;
 }

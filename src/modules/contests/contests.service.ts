@@ -144,6 +144,7 @@ export class ContestsService {
       }
 
       problems.push({
+        index: contest.problems[i].index,
         problem,
         maxScore: contest.problems[i].maxScore,
       });

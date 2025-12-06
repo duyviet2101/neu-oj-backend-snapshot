@@ -9,6 +9,7 @@ export type TagDocument = HydratedDocument<Tag>;
 export class Tag {
   @Prop({
     required: true,
+    unique: true,
     index: true,
     trim: true,
     type: String,
@@ -17,6 +18,7 @@ export class Tag {
 
   @Prop({
     required: true,
+    unique: true,
     default: 'slug',
     type: String,
   })
@@ -43,6 +45,10 @@ TagSchema.pre<TagDocument>('save', function (next) {
       locale: 'vi',
       trim: true,
     });
+
+    this.name = this.name
+      .toLowerCase()
+      .replace(/(^|\s)\S/g, (char) => char.toUpperCase());
   }
   next();
 });

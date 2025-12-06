@@ -5,6 +5,9 @@ import { AnswerResDto } from './submission.res.dto';
 @Exclude()
 class ProblemSubmissionDto {
   @Expose()
+  index: string;
+
+  @Expose()
   problemName: string;
 
   @Expose()
@@ -27,6 +30,9 @@ class ProblemSubmissionDto {
 
 @Exclude()
 export class DownloadContestSubmissionResDto {
+  @Expose()
+  contestName: string;
+
   @Expose()
   @Type(() => ProblemSubmissionDto)
   @ValidateNested({ each: true })
