@@ -16,6 +16,7 @@ import { RunCodeSyncResDto } from '@/modules/submissions/dto/run-code-sync.res.d
 import { ListSubmissionProblemReqDto } from '@/modules/submissions/dto/list-submission-problem.req.dto';
 import { DownloadContestSubmissionResDto } from '@/modules/submissions/dto/download-contest-submission.res.dto';
 import { Throttle } from '@nestjs/throttler';
+import { AuthOptional } from '@/decorators/auth-optional.decorator';
 
 @Controller('submissions')
 export class SubmissionsController {
@@ -63,11 +64,16 @@ export class SubmissionsController {
   }
 
   @Post('test')
+  @AuthOptional()
   async createTestSubmission(
     @Body() dto: CreateSubmissionReqDto,
     @CurrentUser() userToken: JwtPayloadType,
   ) {
-    return this.submissionsService.createTestSubmission(dto, userToken.id);
+    // 693c2641aae56b84eaf0e189 : Smart test ID
+    return this.submissionsService.createTestSubmission(
+      dto,
+      userToken?.id || '693c2641aae56b84eaf0e189',
+    );
   }
 
   @Post('re-run/contest/:contestSlug')

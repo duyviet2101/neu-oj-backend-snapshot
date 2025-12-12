@@ -468,4 +468,45 @@ export class ProblemsService {
       throw error;
     }
   }
+
+  async findOneEmbed(slug: string): Promise<ProblemResDto> {
+    try {
+      const id = convertSlugToId(slug);
+
+      const problem = await this.problemModel.findOne({
+        _id: id,
+      });
+
+      if (!problem) {
+        throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
+      }
+
+      const samples = await this.testCaseModel
+        .find(
+          {
+            problem: problem._id,
+            isSample: true,
+          },
+          {},
+          { autopopulate: false },
+        )
+        .select('-problem -createdBy -updatedBy -createdAt -updatedAt -__v');
+
+      return plainToInstance(
+        ProblemResDto,
+        {
+          ...problem.toJSON({ flattenObjectIds: true }),
+          samples: samples.map((testCase) => ({
+            ...testCase.toJSON({ flattenObjectIds: true }),
+          })),
+        },
+        {
+          enableCircularCheck: true,
+        },
+      );
+    } catch (error) {
+      this.logger.error(`Error in findOneEmbed: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
 }

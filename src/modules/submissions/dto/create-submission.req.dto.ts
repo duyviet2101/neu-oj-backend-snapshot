@@ -12,7 +12,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
-class FileNode {
+export class FileNode {
   @IsNotEmpty()
   @IsString()
   id: string;
@@ -47,7 +47,7 @@ class FileDetail {
   languageName: string;
 }
 
-class Answer {
+export class Answer {
   @IsNotEmpty()
   @ValidateNested()
   @Type(() => FileNode)

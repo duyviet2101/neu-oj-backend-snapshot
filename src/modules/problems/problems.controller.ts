@@ -29,4 +29,10 @@ export class ProblemsController {
     const userId = userToken.id;
     return this.problemsService.findOne(slug, userId);
   }
+
+  @Get(':slug/embed')
+  // @UseInterceptors(CacheInterceptor)
+  async findOneEmbed(@Param('slug') slug: string): Promise<ProblemResDto> {
+    return this.problemsService.findOneEmbed(slug);
+  }
 }

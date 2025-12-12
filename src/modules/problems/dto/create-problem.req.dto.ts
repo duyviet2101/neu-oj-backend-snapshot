@@ -3,7 +3,6 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
-  IsIn,
   IsMongoId,
   IsNotEmpty,
   IsNumber,
@@ -17,27 +16,7 @@ import {
   ProblemDifficultyEnum,
   StatusProblemEnum,
 } from '@/constants/entity.enum.constant';
-
-class FileNode {
-  @IsNotEmpty()
-  @IsString()
-  id: string;
-
-  @IsNotEmpty()
-  @IsString()
-  name: string;
-
-  @IsNotEmpty()
-  @IsString()
-  @IsIn(['file', 'folder'])
-  type: 'file' | 'folder';
-
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => FileNode)
-  children?: FileNode[];
-}
+import { FileNode } from '@/modules/submissions/dto/create-submission.req.dto';
 
 class LanguageTemplate {
   @IsOptional()
