@@ -43,6 +43,7 @@ async function bootstrap() {
       type: 'application/x-www-form-urlencoded',
     }),
   );
+  app.setGlobalPrefix('api-be');
 
   const configService = app.get(ConfigService<AllConfigType>);
   const reflector = app.get(Reflector);
