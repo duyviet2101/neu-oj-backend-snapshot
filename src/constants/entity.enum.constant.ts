@@ -110,3 +110,15 @@ export enum ProblemDifficultyEnum {
   MEDIUM = 'medium',
   HARD = 'hard',
 }
+
+export enum StatusCodespaceEnum {
+  PRIVATE = 'private',
+  PUBLIC = 'public',
+  PUBLIC_WITH_PASSWORD = 'public_with_password',
+}
+
+export enum RoleShareCodespaceEnum {
+  OWNER = 'owner',
+  EDITOR = 'editor',
+  VIEWER = 'viewer',
+}

@@ -20,6 +20,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
   });
+  app.setGlobalPrefix('codelab/api-be');
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-expect-error
   app.set('trust proxy', 'loopback');
@@ -43,7 +44,6 @@ async function bootstrap() {
       type: 'application/x-www-form-urlencoded',
     }),
   );
-  app.setGlobalPrefix('codelab/api-be');
 
   const configService = app.get(ConfigService<AllConfigType>);
   const reflector = app.get(Reflector);
