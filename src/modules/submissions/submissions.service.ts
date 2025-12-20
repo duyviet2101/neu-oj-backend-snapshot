@@ -1489,18 +1489,16 @@ export class SubmissionsService {
     }
 
     // Process all problems and include submissions (or empty array if none) - no updates needed
-    const problems = contest.problems
-      .map((item) => {
-        const problem = item.problem;
-        const problemId = problem._id.toString();
+    const problems = contest.problems.map((item) => {
+      const problem = item.problem;
+      const problemId = problem._id.toString();
 
-        return {
-          ...problem,
-          _id: problemId,
-          submissions: submissionsByProblem[problemId] || [],
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name)); // Sort by name
+      return {
+        ...problem,
+        _id: problemId,
+        submissions: submissionsByProblem[problemId] || [],
+      };
+    });
 
     return {
       problems,

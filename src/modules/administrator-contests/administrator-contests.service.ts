@@ -71,7 +71,9 @@ export class AdministratorContestsService {
       userId === '68b906f6d4906bc71f3fca52' ||
       userId === '68420b3230ecc92739868536'
     ) {
-      return this.contestModel.findById(contestId);
+      return this.contestModel.findOne({
+        _id: convertSlugToId(contestId),
+      });
     }
     const key = `${CONTEST_PERMISSION_CACHE_PREFIX}${contestId}:${userId}:${role}`;
     const cached = await this.cacheManager.get<boolean>(key);
@@ -81,10 +83,17 @@ export class AdministratorContestsService {
     }
 
     if (cached === true) {
-      return this.contestModel.findById(contestId);
+      return this.contestModel.findOne({
+        _id: convertSlugToId(contestId),
+      });
     }
 
-    const contest = await this.contestModel.findById(contestId).lean().exec();
+    const contest = await this.contestModel
+      .findOne({
+        _id: convertSlugToId(contestId),
+      })
+      .lean()
+      .exec();
     if (!contest) {
       throw new ValidationException(ErrorCode.CONTEST_NOT_FOUND);
     }
@@ -410,7 +419,9 @@ export class AdministratorContestsService {
 
     await this.contestModel.bulkWrite(bulkOps);
 
-    const updatedContest = await this.contestModel.findById(contestId);
+    const updatedContest = await this.contestModel.findOne({
+      _id: convertSlugToId(contestId),
+    });
 
     return plainToInstance(
       ContestResDto,
@@ -525,7 +536,9 @@ export class AdministratorContestsService {
 
   async getContestWithProblems(contestId: string): Promise<any> {
     const contest = await this.contestModel
-      .findById(convertSlugToId(contestId))
+      .findOne({
+        _id: convertSlugToId(contestId),
+      })
       .populate({
         path: 'problems.problem',
         select:
@@ -555,7 +568,7 @@ export class AdministratorContestsService {
 
     // Load contest with populated problems to get name and slug
     const contest = await this.contestModel
-      .findById(convertSlugToId(slug))
+      .findOne({ _id: convertSlugToId(slug) })
       .populate('problems.problem', 'name slug')
       .populate('signUps.user', 'name email avatar')
       .lean()
