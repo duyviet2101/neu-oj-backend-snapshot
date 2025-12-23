@@ -1,0 +1,66 @@
+services:
+  # MongoDB Service
+  mongo_neu_oj:
+    image: mongodb/mongodb-community-server:latest
+    container_name: mongo_neu_oj
+    environment:
+      MONGODB_INITDB_ROOT_USERNAME: ${MONGODB_ROOT_USERNAME:-root}
+      MONGODB_INITDB_ROOT_PASSWORD: ${MONGODB_ROOT_PASSWORD:-changeme}
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongodb:/data/db
+    restart: always
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis Service
+  redis:
+    image: redis:latest
+    container_name: redis_neu_oj
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    ports:
+      - '6379:6379'
+    command: /bin/sh -c "if [ -n \"$$REDIS_PASSWORD\" ]; then redis-server --requirepass \"$$REDIS_PASSWORD\"; else redis-server; fi"
+    restart: always
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MinIO Service
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: minio_neu_oj
+    restart: unless-stopped
+    ports:
+      - '8008:9000' # MinIO API
+      - '8009:9001' # MinIO Console (Web UI)
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-ROOT}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-CHANGEME123}
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+volumes:
+  mongodb:
+    driver: local
+  minio_data:
+    driver: local
+# Environment variables (create a .env file in the same directory):
+# MONGODB_ROOT_USERNAME=root
+# MONGODB_ROOT_PASSWORD=changeme
+# REDIS_PASSWORD=changeme
+# MINIO_ROOT_USER=ROOT
+# MINIO_ROOT_PASSWORD=CHANGEME123

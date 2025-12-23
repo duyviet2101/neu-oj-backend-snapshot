@@ -160,10 +160,11 @@ src/
 
 ### Prerequisites
 
-- **Node.js** (v16 or higher)
-- **Yarn** (v4.9.2 or higher)
-- **MongoDB** (v4.4 or higher)
-- **Redis** (v6 or higher)
+- **Node.js** (v20.19.5)
+- **Yarn** (v4.9.2)
+- **MongoDB** (v8.0.10)
+- **Redis** (v8.0.2)
+- **Minio** (latest)
 
 ### Installation
 
@@ -172,10 +173,22 @@ src/
    ```bash
    git clone <repository-url>
    cd neu-oj-backend
-   yarn install
+   yarn install --immutable
    ```
 
-2. **Environment Configuration**
+2. **Run docker containers**
+
+   ```bash
+   cd docker-composes/mongo-redis-minio/docker-compose.yml
+   docker-compose up -d # or docker compose up -d
+   ```
+
+   ```bash
+   # to stop containers
+   docker-compose down # or docker compose down
+   ```
+
+3. **Environment Configuration**
    Create a `.env` file in the project root and populate with the following variables (see `.env.example` for full defaults):
 
    ```env
@@ -219,7 +232,7 @@ src/
    AUTH_CONFIRM_EMAIL_TOKEN_EXPIRES_IN=1d
    ```
 
-3. **Start services**
+4. **Start services**
 
    ```bash
    # Development with hot reload
@@ -376,7 +389,3 @@ yarn format         # Code formatting
 ## 📄 License
 
 This project is licensed under the [UNLICENSED](LICENSE) - Private use only.
-
----
-
-_For detailed API documentation, visit the Swagger UI at `/api/docs` when running in development mode._

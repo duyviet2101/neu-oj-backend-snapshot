@@ -1,9 +1,0 @@
-services:
-  redis:
-    image: redis
-    environment:
-      REDIS_PASSWORD: changeme
-    ports:
-      - '8002:6379'
-    command: /bin/sh -c "redis-server --requirepass $${REDIS_PASSWORD}"
-    restart: always
