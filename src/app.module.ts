@@ -27,6 +27,7 @@ import { FilesModule } from './modules/files/files.module';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { StatisticsModule } from './modules/statistics/statistics.module';
+import { CodespacesModule } from './modules/codespaces/codespaces.module';
 
 @Module({
   // providers: [
@@ -137,6 +138,7 @@ import { StatisticsModule } from './modules/statistics/statistics.module';
     ReportsModule,
     FilesModule,
     StatisticsModule,
+    CodespacesModule,
   ],
 })
 export class AppModule {}
