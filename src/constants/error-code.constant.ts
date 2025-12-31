@@ -28,4 +28,8 @@ export enum ErrorCode {
   E001 = 'user_error_username_or_email_exists',
   E002 = 'user_error_not_found',
   E003 = 'user_error_email_exists',
+
+  // Session
+  SESSION_INVALIDATED = 'session_invalidated_by_new_login',
+  SESSION_EXPIRED = 'session_expired_or_invalid',
 }

@@ -3,17 +3,24 @@ import {
   ExecutionContext,
   Injectable,
   UnauthorizedException,
+  Inject,
 } from '@nestjs/common';
 import { AuthService } from '@/modules/auth/auth.service';
 import { Reflector } from '@nestjs/core';
 import { IS_AUTH_OPTIONAL, IS_PUBLIC } from '@/constants/app.constant';
 import { Request } from 'express';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
+import { SessionData } from '@/modules/auth/types/session.type';
+import { SESSION_REDIS_PREFIX } from '@/constants/cache.constant';
+import { ErrorCode } from '@/constants/error-code.constant';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly authService: AuthService,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -42,6 +49,26 @@ export class AuthGuard implements CanActivate {
     }
 
     request['user'] = this.authService.verifyAccessToken(accessToken);
+
+    // Validate sessionId from JWT against stored session
+    const userId = request['user'].id;
+    const sessionIdFromToken = request['user'].sessionId;
+    const sessionKey = `${SESSION_REDIS_PREFIX}${userId}`;
+    const session = await this.cacheManager.get<SessionData>(sessionKey);
+
+    if (!session) {
+      throw new UnauthorizedException({
+        message: 'Session expired or invalid',
+        errorCode: ErrorCode.SESSION_EXPIRED,
+      });
+    }
+
+    if (session.sessionId !== sessionIdFromToken) {
+      throw new UnauthorizedException({
+        message: 'You have been logged in from another device',
+        errorCode: ErrorCode.SESSION_INVALIDATED,
+      });
+    }
 
     if (request['user'].id === '6847dc9e30ecc92739868e43') {
       throw new UnauthorizedException();

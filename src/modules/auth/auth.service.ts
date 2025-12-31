@@ -24,6 +24,9 @@ import { Cache } from 'cache-manager';
 import axios from 'axios';
 import { LoginMSReqDto } from '@/modules/auth/dto/login-ms.req.dto';
 import { LoginTypeEnum } from '@/constants/entity.enum.constant';
+import { SessionData } from '@/modules/auth/types/session.type';
+import { SESSION_REDIS_PREFIX, SESSION_TTL } from '@/constants/cache.constant';
+import { randomUUID } from 'crypto';
 
 type Token = Branded<
   {
@@ -66,7 +69,17 @@ export class AuthService {
     }
 
     const userId = user._id.toString();
-    const token = await this.getOrCreateToken(userId);
+
+    // Delete old session before creating new one
+    await this.deleteSession(userId);
+
+    // Generate new sessionId
+    const sessionId = randomUUID();
+
+    const token = await this.createToken({ id: userId, sessionId });
+
+    // Save sessionId to cache
+    await this.saveSession(userId, { sessionId });
 
     return plainToInstance(
       LoginResDto,
@@ -105,7 +118,11 @@ export class AuthService {
     await user.save();
 
     const userId = user._id.toString();
-    const token = await this.getOrCreateToken(userId);
+    const sessionId = randomUUID();
+    const token = await this.createToken({ id: userId, sessionId });
+
+    // Save sessionId to cache
+    await this.saveSession(userId, { sessionId });
 
     return plainToInstance(
       RegisterResDto,
@@ -147,7 +164,17 @@ export class AuthService {
         );
       }
       const userId = user._id.toString();
-      const token = await this.getOrCreateToken(userId);
+
+      // Delete old session before creating new one
+      await this.deleteSession(userId);
+
+      // Generate new sessionId
+      const sessionId = randomUUID();
+
+      const token = await this.createToken({ id: userId, sessionId });
+
+      // Save sessionId to cache
+      await this.saveSession(userId, { sessionId });
 
       return plainToInstance(
         LoginResDto,
@@ -168,7 +195,7 @@ export class AuthService {
   }
 
   async refreshToken(dto: RefreshReqDto): Promise<LoginResDto> {
-    const { id } = this.verifyRefreshToken(dto.refreshToken);
+    const { id, sessionId } = this.verifyRefreshToken(dto.refreshToken);
 
     const user = await this.userModel.findById(id).select('_id');
 
@@ -176,11 +203,20 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
+    // Validate sessionId against stored session
+    const session = await this.getSession(id);
+    if (!session || session.sessionId !== sessionId) {
+      throw new UnauthorizedException({
+        message: 'Session expired or invalid',
+        errorCode: ErrorCode.SESSION_EXPIRED,
+      });
+    }
+
     // Invalidate old token in cache
     await this.invalidateToken(id);
 
-    // Generate new token
-    const token = await this.getOrCreateToken(id);
+    // Generate new tokens with same sessionId
+    const token = await this.createToken({ id, sessionId });
 
     return plainToInstance(
       LoginResDto,
@@ -218,8 +254,13 @@ export class AuthService {
 
   /**
    * Get token from cache or create a new one
+   * Note: This method is now primarily used for caching optimization
+   * SessionId must be provided for new token creation
    */
-  private async getOrCreateToken(userId: string): Promise<Token> {
+  private async getOrCreateToken(
+    userId: string,
+    sessionId: string,
+  ): Promise<Token> {
     const cacheKey = `${this.TOKEN_CACHE_PREFIX}${userId}`;
 
     // Try to get from cache first
@@ -229,7 +270,7 @@ export class AuthService {
     }
 
     // Create new token if not in cache
-    const token = await this.createToken({ id: userId });
+    const token = await this.createToken({ id: userId, sessionId });
 
     // Store in cache
     await this.cacheManager.set(cacheKey, token, this.TOKEN_CACHE_TTL);
@@ -246,9 +287,12 @@ export class AuthService {
   }
 
   /**
-   * Create new JWT tokens
+   * Create new JWT tokens with sessionId in payload
    */
-  private async createToken(data: { id: string }): Promise<Token> {
+  private async createToken(data: {
+    id: string;
+    sessionId: string;
+  }): Promise<Token> {
     const tokenExpiresIn = this.configService.getOrThrow('auth.expires', {
       infer: true,
     });
@@ -259,6 +303,7 @@ export class AuthService {
       await this.jwtService.signAsync(
         {
           id: data.id,
+          sessionId: data.sessionId,
         },
         {
           secret: this.configService.getOrThrow('auth.secret', { infer: true }),
@@ -268,6 +313,7 @@ export class AuthService {
       await this.jwtService.signAsync(
         {
           id: data.id,
+          sessionId: data.sessionId,
         },
         {
           secret: this.configService.getOrThrow('auth.refreshSecret', {
@@ -285,5 +331,30 @@ export class AuthService {
       refreshToken,
       tokenExpires,
     } as Token;
+  }
+
+  /**
+   * Save session data to Redis
+   */
+  async saveSession(userId: string, sessionData: SessionData): Promise<void> {
+    const cacheKey = `${SESSION_REDIS_PREFIX}${userId}`;
+    await this.cacheManager.set(cacheKey, sessionData, SESSION_TTL);
+  }
+
+  /**
+   * Get session data from Redis
+   */
+  async getSession(userId: string): Promise<SessionData | null> {
+    const cacheKey = `${SESSION_REDIS_PREFIX}${userId}`;
+    const session = await this.cacheManager.get<SessionData>(cacheKey);
+    return session || null;
+  }
+
+  /**
+   * Delete session from Redis
+   */
+  async deleteSession(userId: string): Promise<void> {
+    const cacheKey = `${SESSION_REDIS_PREFIX}${userId}`;
+    await this.cacheManager.del(cacheKey);
   }
 }

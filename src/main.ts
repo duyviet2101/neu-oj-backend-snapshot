@@ -9,6 +9,7 @@ import { AuthGuard } from '@/guards/auth.guard';
 import { AuthService } from '@/modules/auth/auth.service';
 import { Logger } from 'nestjs-pino';
 import bodyParser from 'body-parser';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import {
   HttpStatus,
   UnprocessableEntityException,
@@ -59,7 +60,10 @@ async function bootstrap() {
   });
   console.info('CORS Origin:', corsOrigin);
 
-  app.useGlobalGuards(new AuthGuard(reflector, app.get(AuthService)));
+  const cacheManager = app.get(CACHE_MANAGER);
+  app.useGlobalGuards(
+    new AuthGuard(reflector, app.get(AuthService), cacheManager),
+  );
 
   app.useGlobalFilters(new GlobalExceptionFilter(configService));
 
