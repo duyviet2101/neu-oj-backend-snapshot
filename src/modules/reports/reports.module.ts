@@ -4,8 +4,6 @@ import { ReportsController } from './reports.controller';
 import { ReportsService } from './reports.service';
 import { Report, ReportSchema } from '@/schemas/report.schema';
 import { AuthModule } from '@/modules/auth/auth.module';
-import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Module({
   imports: [
@@ -13,7 +11,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
     AuthModule,
   ],
   controllers: [ReportsController],
-  providers: [ReportsService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [ReportsService],
   exports: [ReportsService],
 })
 export class ReportsModule {}

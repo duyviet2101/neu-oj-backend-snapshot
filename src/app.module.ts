@@ -28,14 +28,16 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { StatisticsModule } from './modules/statistics/statistics.module';
 import { CodespacesModule } from './modules/codespaces/codespaces.module';
+import { APP_GUARD } from '@nestjs/core';
+import { CustomThrottlerGuard } from '@/guards/custom-throttler.guard';
 
 @Module({
-  // providers: [
-  //   {
-  //     provide: APP_INTERCEPTOR,
-  //     useClass: CacheInterceptor,
-  //   },
-  // ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: CustomThrottlerGuard,
+    },
+  ],
   imports: [
     ThrottlerModule.forRoot({
       throttlers: [

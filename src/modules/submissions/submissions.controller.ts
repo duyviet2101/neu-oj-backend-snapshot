@@ -31,7 +31,7 @@ export class SubmissionsController {
   }
 
   @Post('run-code')
-  @Public()
+  @AuthOptional()
   @Throttle({
     default: {
       limit: 10,
