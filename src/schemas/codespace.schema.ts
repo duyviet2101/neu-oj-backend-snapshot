@@ -134,6 +134,13 @@ export class Codespace {
     autopopulate: true,
   })
   lastEditedBy: UserDocument;
+
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: User.name,
+    autopopulate: true,
+  })
+  createdBy: UserDocument;
 }
 
 export const CodespaceSchema = SchemaFactory.createForClass(Codespace);
@@ -148,6 +155,5 @@ CodespaceSchema.index(
   },
 );
 
-CodespaceSchema.index({ owner: 1 });
 CodespaceSchema.index({ status: 1 });
 CodespaceSchema.index({ createdAt: -1 });

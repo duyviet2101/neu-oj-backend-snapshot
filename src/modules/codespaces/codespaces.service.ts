@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { FilterQuery, Model } from 'mongoose';
 import { Codespace } from '@/schemas/codespace.schema';
 import { CreateCodespaceReqDto } from '@/modules/codespaces/dto/create-codespace.req.dto';
 import { UpdateCodespaceReqDto } from '@/modules/codespaces/dto/update-codespace.req.dto';
@@ -8,6 +8,10 @@ import { CodespaceResDto } from '@/modules/codespaces/dto/codespace.res.dto';
 import { plainToInstance } from 'class-transformer';
 import { ValidationException } from '@/exceptions/validation.exception';
 import { ErrorCode } from '@/constants/error-code.constant';
+import { ensureObjectId } from '@/helpers/ensureObjectId';
+import { ListCodespaceReqDto } from './dto/list-codespace.req.dto';
+import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
+import { paginate } from '@/utils/offset-pagination';
 
 @Injectable()
 export class CodespacesService {
@@ -17,10 +21,15 @@ export class CodespacesService {
     @InjectModel(Codespace.name) private codespaceModel: Model<Codespace>,
   ) {}
 
-  async create(dto: CreateCodespaceReqDto): Promise<CodespaceResDto> {
+  async create(
+    dto: CreateCodespaceReqDto,
+    userId?: string,
+  ): Promise<CodespaceResDto> {
     try {
       const newCodespace = new this.codespaceModel({
         ...dto,
+        lastEditedBy: userId ? ensureObjectId(userId) : null,
+        createdBy: userId ? ensureObjectId(userId) : null,
       });
 
       const savedCodespace = await newCodespace.save();
@@ -47,11 +56,11 @@ export class CodespacesService {
         throw new ValidationException(ErrorCode.CODESPACE_NOT_FOUND);
       }
 
-      // Increment view count
-      await this.codespaceModel.updateOne(
-        { _id: id },
-        { $inc: { viewCount: 1 } },
-      );
+      // Increment view count - cost too much performance
+      // await this.codespaceModel.updateOne(
+      //   { _id: id },
+      //   { $inc: { viewCount: 1 } },
+      // );
 
       return plainToInstance(
         CodespaceResDto,
@@ -70,6 +79,7 @@ export class CodespacesService {
   async update(
     id: string,
     dto: UpdateCodespaceReqDto,
+    userId?: string,
   ): Promise<CodespaceResDto> {
     try {
       const codespace = await this.codespaceModel.findById(id).exec();
@@ -80,7 +90,7 @@ export class CodespacesService {
 
       const updatedCodespace = await this.codespaceModel.findByIdAndUpdate(
         id,
-        { ...dto },
+        { ...dto, lastEditedBy: userId ? ensureObjectId(userId) : null },
         { new: true },
       );
 
@@ -114,5 +124,40 @@ export class CodespacesService {
       );
       throw error;
     }
+  }
+
+  async findMyCodespaces(
+    userId: string,
+    dto: ListCodespaceReqDto,
+  ): Promise<OffsetPaginatedDto<CodespaceResDto>> {
+    const queries: FilterQuery<Codespace> = {
+      $or: [
+        {
+          createdBy: userId,
+        },
+      ],
+    };
+
+    const [entities, metaDto] = await paginate<Codespace>(
+      this.codespaceModel,
+      dto,
+      queries,
+      {
+        skipCount: false,
+        takeAll: false,
+        projection: '-content',
+      },
+    );
+
+    return new OffsetPaginatedDto(
+      plainToInstance(
+        CodespaceResDto,
+        entities.map((codespace) =>
+          codespace.toJSON({ flattenObjectIds: true }),
+        ),
+        { enableCircularCheck: true },
+      ),
+      metaDto,
+    );
   }
 }
