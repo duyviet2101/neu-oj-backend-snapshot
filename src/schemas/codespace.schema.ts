@@ -22,7 +22,6 @@ export class Codespace {
     type: String,
     required: true,
     unique: true,
-    index: true,
     default: () => nanoid(12),
   })
   _id: string;
@@ -139,10 +138,15 @@ export class Codespace {
 
 export const CodespaceSchema = SchemaFactory.createForClass(Codespace);
 
-CodespaceSchema.index({
-  title: 'text',
-  content: 'text',
-});
+CodespaceSchema.index(
+  {
+    title: 'text',
+  },
+  {
+    name: 'title_text',
+    language_override: 'indexLanguage',
+  },
+);
 
 CodespaceSchema.index({ owner: 1 });
 CodespaceSchema.index({ status: 1 });
