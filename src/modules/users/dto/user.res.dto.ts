@@ -30,3 +30,8 @@ export class UserResDto {
   @Expose()
   updatedAt: Date;
 }
+
+export class UserWithPasswordResDto extends UserResDto {
+  @Expose()
+  password: string;
+}

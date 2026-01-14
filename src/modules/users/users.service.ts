@@ -2,7 +2,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '@/schemas/user.schema';
 import { Model, Types } from 'mongoose';
-import { UserResDto } from '@/modules/users/dto/user.res.dto';
+import {
+  UserResDto,
+  UserWithPasswordResDto,
+} from '@/modules/users/dto/user.res.dto';
 import { plainToInstance } from 'class-transformer';
 import { ListUserReqDto } from '@/modules/users/dto/list-user.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
@@ -127,7 +130,7 @@ export class UsersService {
     return emailPattern.test(query);
   }
 
-  async create(dto: CreateUserReqDto): Promise<UserResDto> {
+  async create(dto: CreateUserReqDto): Promise<UserWithPasswordResDto> {
     const { email, password, name } = dto;
 
     const isExistUser = await this.userModel.exists({
@@ -152,9 +155,16 @@ export class UsersService {
 
     await user.save();
 
-    return plainToInstance(UserResDto, user, {
-      enableCircularCheck: true,
-    });
+    return plainToInstance(
+      UserWithPasswordResDto,
+      {
+        ...user.toJSON(),
+        password: passwordSaved,
+      },
+      {
+        enableCircularCheck: true,
+      },
+    );
   }
 
   async update(id: string, dto: UpdateUserReqDto): Promise<UserResDto> {

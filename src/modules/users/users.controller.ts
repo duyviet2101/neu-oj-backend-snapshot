@@ -5,15 +5,20 @@ import {
   Get,
   Param,
   Patch,
+  Post,
   Query,
 } from '@nestjs/common';
 import { ListUserReqDto } from '@/modules/users/dto/list-user.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
-import { UserResDto } from '@/modules/users/dto/user.res.dto';
+import {
+  UserResDto,
+  UserWithPasswordResDto,
+} from '@/modules/users/dto/user.res.dto';
 import { UsersService } from '@/modules/users/users.service';
 import { plainToInstance } from 'class-transformer';
 import { UpdateUserReqDto } from '@/modules/users/dto/update-user.req.dto';
 import { Admin } from '@/decorators/admin.decorator';
+import { CreateUserReqDto } from './dto/create-user.req.dto';
 
 @Controller('users')
 export class UsersController {
@@ -55,5 +60,11 @@ export class UsersController {
     return plainToInstance(UserResDto, res, {
       enableCircularCheck: true,
     });
+  }
+
+  @Post()
+  @Admin()
+  async create(@Body() dto: CreateUserReqDto): Promise<UserWithPasswordResDto> {
+    return await this.usersService.create(dto);
   }
 }
