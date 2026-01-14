@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '@/schemas/user.schema';
-import { FilterQuery, Model, Types } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { plainToInstance } from 'class-transformer';
 import { ListUserReqDto } from '@/modules/users/dto/list-user.req.dto';
@@ -9,6 +9,13 @@ import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto
 import { OffsetPaginationDto } from '@/common/dto/offset-pagination/offset-pagination.dto';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
+import { CreateUserReqDto } from './dto/create-user.req.dto';
+import _ from 'lodash';
+import { ValidationException } from '@/exceptions/validation.exception';
+import { ErrorCode } from '@/constants/error-code.constant';
+import { nanoid } from 'nanoid';
+import { LoginTypeEnum } from '@/constants/entity.enum.constant';
+import { UpdateUserReqDto } from '@/modules/users/dto/update-user.req.dto';
 
 @Injectable()
 export class UsersService {
@@ -19,6 +26,8 @@ export class UsersService {
     name: 1,
     avatar: 1,
     createdAt: 1,
+    loginType: 1,
+    status: 1,
   };
 
   constructor(
@@ -27,22 +36,32 @@ export class UsersService {
   ) {}
 
   async findOne(email: string): Promise<User | undefined> {
-    return this.userModel
+    const res = await this.userModel
       .findOne({
         email,
       })
       .select(this.defaultUserProjection)
       .lean();
+
+    if (!res) {
+      throw new ValidationException(ErrorCode.E002);
+    }
+    return res;
   }
 
   async findById(id: string): Promise<User | undefined> {
     if (!Types.ObjectId.isValid(id)) {
       return undefined;
     }
-    return this.userModel
+    const res = await this.userModel
       .findById(id)
       .select(this.defaultUserProjection)
       .lean();
+
+    if (!res) {
+      throw new ValidationException(ErrorCode.E002);
+    }
+    return res;
   }
 
   async findMany(dto: ListUserReqDto): Promise<OffsetPaginatedDto<UserResDto>> {
@@ -102,73 +121,77 @@ export class UsersService {
     }
   }
 
-  async findManyWithCursor(
-    cursorId?: string,
-    limit = 20,
-  ): Promise<{ users: UserResDto[]; nextCursor: string | null }> {
-    try {
-      const query: FilterQuery<User> = {};
-
-      // If cursor provided, filter users created before the cursor
-      if (cursorId && Types.ObjectId.isValid(cursorId)) {
-        const cursorUser = await this.userModel.findById(cursorId);
-        if (cursorUser) {
-          query._id = { $lt: new Types.ObjectId(cursorId) };
-        }
-      }
-
-      // Fetch one more than requested to determine if there are more results
-      const users = await this.userModel
-        .find(query)
-        .sort({ _id: -1 })
-        .limit(limit + 1)
-        .select(this.defaultUserProjection)
-        .lean();
-
-      // If we got more users than requested limit, return the cursor
-      const hasMore = users.length > limit;
-      const resultUsers = hasMore ? users.slice(0, limit) : users;
-      const nextCursor = hasMore
-        ? resultUsers[resultUsers.length - 1]._id.toString()
-        : null;
-
-      return {
-        users: plainToInstance(UserResDto, resultUsers as any[], {
-          enableCircularCheck: true,
-        }),
-        nextCursor,
-      };
-    } catch (error) {
-      this.logger.error(
-        `Error finding users with cursor: ${error.message}`,
-        error.stack,
-      );
-      return { users: [], nextCursor: null };
-    }
-  }
-
   private isEmail(query: string): boolean {
     if (!query) return false;
     const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     return emailPattern.test(query);
   }
 
-  async checkNEUAccount(userId: string): Promise<boolean> {
-    const cached = await this.cacheManager.get<boolean>(
-      `neu-account-${userId}`,
-    );
+  async create(dto: CreateUserReqDto): Promise<UserResDto> {
+    const { email, password, name } = dto;
 
-    if (typeof cached === 'boolean') {
-      return cached;
+    const isExistUser = await this.userModel.exists({
+      email,
+    });
+
+    if (!_.isNull(isExistUser)) {
+      throw new ValidationException(ErrorCode.E003);
     }
 
-    const user = await this.userModel.findById(userId).select({ email: 1 });
-    const res =
-      !!user?.email?.endsWith('@st.neu.edu.vn') ||
-      !!user?.email?.endsWith('@neu.edu.vn');
+    let passwordSaved = nanoid(8);
+    if (password) {
+      passwordSaved = password;
+    }
 
-    await this.cacheManager.set(`neu-account-${userId}`, res, 24 * 60000); // Cache for 1 day
+    const user = new this.userModel({
+      email,
+      password: passwordSaved,
+      name,
+      loginType: LoginTypeEnum.EMAIL,
+    });
 
-    return res;
+    await user.save();
+
+    return plainToInstance(UserResDto, user, {
+      enableCircularCheck: true,
+    });
+  }
+
+  async update(id: string, dto: UpdateUserReqDto): Promise<UserResDto> {
+    const user = await this.userModel.findById(id);
+    if (!user) {
+      throw new ValidationException(ErrorCode.E002);
+    }
+
+    if (dto.name) {
+      user.name = dto.name;
+    }
+    if (dto.avatar) {
+      user.avatar = dto.avatar;
+    }
+    if (dto.status) {
+      user.status = dto.status;
+    }
+    if (dto.email) {
+      user.email = dto.email;
+    }
+    if (dto.password) {
+      user.password = dto.password;
+    }
+
+    await user.save();
+    return plainToInstance(UserResDto, user, {
+      enableCircularCheck: true,
+    });
+  }
+
+  async delete(id: string): Promise<UserResDto> {
+    const user = await this.userModel.findByIdAndDelete(id);
+    if (!user) {
+      throw new ValidationException(ErrorCode.E002);
+    }
+    return plainToInstance(UserResDto, user, {
+      enableCircularCheck: true,
+    });
   }
 }

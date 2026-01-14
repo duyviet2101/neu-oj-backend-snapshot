@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ForbiddenException,
   forwardRef,
   Inject,
@@ -7,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import {
+  AdminList,
   RoleShareProblemEnum,
   StatusProblemEnum,
 } from '@/constants/entity.enum.constant';
@@ -122,10 +122,7 @@ export class AdministratorProblemsService {
           );
       }
 
-      if (
-        userId === '68b906f6d4906bc71f3fca52' ||
-        userId === '68420b3230ecc92739868536'
-      ) {
+      if (AdminList.includes(userId)) {
         allowed = true;
       }
 
@@ -170,10 +167,7 @@ export class AdministratorProblemsService {
           },
         ],
       };
-      if (
-        userId === '68b906f6d4906bc71f3fca52' ||
-        userId === '68420b3230ecc92739868536'
-      ) {
+      if (AdminList.includes(userId)) {
         queries.$or.push({ createdBy: { $ne: null } });
       }
 
@@ -283,10 +277,6 @@ export class AdministratorProblemsService {
     dto: CreateProblemReqDto,
     creatorId: string,
   ): Promise<ProblemResDto> {
-    if (!(await this.usersService.checkNEUAccount(creatorId))) {
-      throw new BadRequestException('not_neu_account');
-    }
-
     try {
       let languages: { id: number }[];
       if (!dto?.languages || dto?.languages.length === 0) {

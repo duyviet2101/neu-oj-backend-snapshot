@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ForbiddenException,
   forwardRef,
   Inject,
@@ -12,6 +11,7 @@ import { FilterQuery, Model } from 'mongoose';
 import { TestCase } from '@/schemas/test-case.schema';
 import { Submission } from '@/schemas/submission.schema';
 import {
+  AdminList,
   RoleShareContestEnum,
   RoleShareProblemEnum,
   StatusContestEnum,
@@ -67,10 +67,7 @@ export class AdministratorContestsService {
     role: RoleShareContestEnum | 'OWNER',
   ) {
     contestId = convertSlugToId(contestId);
-    if (
-      userId === '68b906f6d4906bc71f3fca52' ||
-      userId === '68420b3230ecc92739868536'
-    ) {
+    if (AdminList.includes(userId)) {
       return this.contestModel.findOne({
         _id: convertSlugToId(contestId),
       });
@@ -131,10 +128,6 @@ export class AdministratorContestsService {
     dto: CreateContestReqDto,
     creatorId: string,
   ): Promise<ContestResDto> {
-    if (!(await this.usersService.checkNEUAccount(creatorId))) {
-      throw new BadRequestException('not_neu_account');
-    }
-
     try {
       const newContest = await withDatabaseRetry(
         () =>
@@ -179,10 +172,7 @@ export class AdministratorContestsService {
         },
       ],
     };
-    if (
-      userId === '68b906f6d4906bc71f3fca52' ||
-      userId === '68420b3230ecc92739868536'
-    ) {
+    if (AdminList.includes(userId)) {
       queries.$or.push({ createdBy: { $ne: null } });
     }
     if (reqDto.q) {

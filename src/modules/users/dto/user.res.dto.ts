@@ -1,3 +1,7 @@
+import {
+  AccountStatusEnum,
+  LoginTypeEnum,
+} from '@/constants/entity.enum.constant';
 import { Exclude, Expose } from 'class-transformer';
 
 @Exclude()
@@ -10,6 +14,15 @@ export class UserResDto {
 
   @Expose()
   name: string;
+
+  @Expose()
+  avatar: string;
+
+  @Expose()
+  loginType: LoginTypeEnum;
+
+  @Expose()
+  status: AccountStatusEnum;
 
   @Expose()
   createdAt: Date;

@@ -1,13 +1,19 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthService } from '@/modules/auth/auth.service';
 import { Reflector } from '@nestjs/core';
-import { IS_AUTH_OPTIONAL, IS_PUBLIC } from '@/constants/app.constant';
+import {
+  IS_ADMIN,
+  IS_AUTH_OPTIONAL,
+  IS_PUBLIC,
+} from '@/constants/app.constant';
 import { Request } from 'express';
+import { AdminList } from '@/constants/entity.enum.constant';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -41,11 +47,18 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    request['user'] = this.authService.verifyAccessToken(accessToken);
+    const isAdmin = this.reflector.getAllAndOverride<boolean>(IS_ADMIN, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
 
-    if (request['user'].id === '6847dc9e30ecc92739868e43') {
-      throw new UnauthorizedException();
+    const user = this.authService.verifyAccessToken(accessToken);
+
+    if (isAdmin && !AdminList.includes(user.id)) {
+      throw new ForbiddenException();
     }
+
+    request['user'] = user;
 
     return true;
   }

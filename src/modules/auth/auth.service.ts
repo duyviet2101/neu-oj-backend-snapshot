@@ -1,4 +1,9 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '@/schemas/user.schema';
 import { Model } from 'mongoose';
@@ -23,7 +28,10 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
 import axios from 'axios';
 import { LoginMSReqDto } from '@/modules/auth/dto/login-ms.req.dto';
-import { LoginTypeEnum } from '@/constants/entity.enum.constant';
+import {
+  AccountStatusEnum,
+  LoginTypeEnum,
+} from '@/constants/entity.enum.constant';
 
 type Token = Branded<
   {
@@ -51,6 +59,7 @@ export class AuthService {
     const user = await this.userModel
       .findOne({
         email,
+        status: AccountStatusEnum.ACTIVE,
       })
       .select('+password');
 
@@ -145,6 +154,8 @@ export class AuthService {
           },
           LoginTypeEnum.MICROSOFT,
         );
+      } else if (user.status === AccountStatusEnum.INACTIVE) {
+        throw new ForbiddenException('account_inactive');
       }
       const userId = user._id.toString();
       const token = await this.getOrCreateToken(userId);

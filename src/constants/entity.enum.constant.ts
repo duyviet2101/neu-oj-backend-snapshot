@@ -122,3 +122,9 @@ export enum RoleShareCodespaceEnum {
   EDITOR = 'editor',
   VIEWER = 'viewer',
 }
+
+export const AdminList = [
+  '68b906f6d4906bc71f3fca52',
+  '68420b3230ecc92739868536',
+  '6821be1d43c18d97821b9f2a',
+];
