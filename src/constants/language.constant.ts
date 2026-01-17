@@ -93,6 +93,11 @@ export const LANGUAGE_MAP: Record<string, LanguageInfo> = {
   },
   html: { id: 999, name: 'HTML', monacoLanguage: 'html' },
   css: { id: 998, name: 'CSS', monacoLanguage: 'css' },
+  mongodb: {
+    id: 92,
+    name: 'MongoDB Shell (mongosh 2.6)',
+    monacoLanguage: 'plaintext',
+  },
 };
 
 export const LANGUAGE_MAP_MULTIPLE_FILES: Record<string, LanguageInfo> = {
