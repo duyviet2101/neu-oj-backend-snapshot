@@ -147,4 +147,12 @@ export class AdministratorContestsController {
   ) {
     return this.administratorContestService.getLeaderboard(slug, userToken.id);
   }
+
+  @Get(':slug/dataset')
+  async getDataset(
+    @Param('slug') slug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.administratorContestService.getDataset(slug, userToken.id);
+  }
 }

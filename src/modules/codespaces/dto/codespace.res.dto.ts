@@ -56,6 +56,10 @@ export class CodespaceResDto {
   lastEditedBy?: UserResDto;
 
   @Expose()
+  @Type(() => UserResDto)
+  createdBy?: UserResDto;
+
+  @Expose()
   createdAt: Date;
 
   @Expose()

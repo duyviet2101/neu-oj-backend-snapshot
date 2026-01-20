@@ -19,7 +19,7 @@ scrape_configs:
           server: server1
           app: neu-oj
           __path__: /var/log/neu-oj/*.log
-    
+
     # Pipeline stages để parse Pino JSON logs
     pipeline_stages:
       # Parse JSON
@@ -38,21 +38,21 @@ scrape_configs:
             responseTime: responseTime
             err_message: err.message
             err_stack: err.stack
-      
+
       # Convert Pino level number to level name
       - template:
           source: level_name
           template: '{{ if eq .level "10" }}trace{{ else if eq .level "20" }}debug{{ else if eq .level "30" }}info{{ else if eq .level "40" }}warn{{ else if eq .level "50" }}error{{ else if eq .level "60" }}fatal{{ else }}unknown{{ end }}'
-      
+
       # Set level_name as label
       - labels:
           level_name:
           req_method:
           res_statusCode:
-      
+
       # Extract timestamp from Pino time field (Unix milliseconds)
       - timestamp:
           source: time
           format: UnixMs
-      
+
       # Keep full JSON log line (không dùng output stage)

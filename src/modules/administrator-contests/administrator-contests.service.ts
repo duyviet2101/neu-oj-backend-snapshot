@@ -884,4 +884,206 @@ export class AdministratorContestsService {
       },
     };
   }
+
+  async getDataset(slug: string, userId: string) {
+    await this.checkAuthorizedUser(
+      convertSlugToId(slug),
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    // Load contest with populated problems to get name and slug
+    const contest = await this.contestModel
+      .findOne({ _id: convertSlugToId(slug) })
+      .populate('problems.problem', 'name slug')
+      .populate('signUps.user', 'name email avatar')
+      .lean()
+      .exec();
+
+    if (!contest) {
+      throw new ValidationException(ErrorCode.CONTEST_NOT_FOUND);
+    }
+
+    await this.submissionsService.updateSubmissionByContest(
+      convertSlugToId(slug),
+    );
+
+    const problems = contest.problems.reduce(
+      (acc, item) => {
+        const problem = item.problem;
+        const key = problem._id.toString();
+        acc[key] = {
+          _id: key,
+          name: problem.name,
+          slug: problem.slug,
+        };
+        return acc;
+      },
+      {} as { [key: string]: { _id: string; name: string; slug: string } },
+    );
+
+    // Extract user IDs from signups
+    const userIds = contest.signUps
+      .map((item) => item?.user?._id)
+      .filter((id) => !!id);
+
+    if (userIds.length === 0) {
+      return { data: [] };
+    }
+
+    // Aggregation to get latest submission per user per problem with answer
+    const submissionsAggregation = await this.submissionModel.aggregate([
+      {
+        $match: {
+          contest: contest._id,
+          user: { $in: userIds },
+          isTest: false,
+        },
+      },
+      {
+        $sort: {
+          createdAt: -1,
+        },
+      },
+      {
+        $group: {
+          _id: {
+            userId: '$user',
+            problemId: '$problem',
+          },
+          // Get the latest submission data
+          latestSubmission: { $first: '$$ROOT' },
+        },
+      },
+      {
+        $group: {
+          _id: '$_id.userId',
+          problemResults: {
+            $push: {
+              problemId: '$_id.problemId',
+              latestSubmission: '$latestSubmission',
+            },
+          },
+        },
+      },
+    ]);
+
+    // Create submission results map for faster lookup
+    const submissionsByUser = submissionsAggregation.reduce(
+      (acc, userResult) => {
+        acc[userResult._id.toString()] = {
+          problemResults: userResult.problemResults,
+        };
+        return acc;
+      },
+      {} as { [key: string]: any },
+    );
+
+    // Process all users with their submissions
+    const allUsersPromises = contest.signUps
+      .filter((signup) => !!signup.user?.name)
+      .map(async (signup) => {
+        const user = signup.user;
+        const uId = user._id.toString();
+        const userSubmissions = submissionsByUser[uId];
+
+        const userData: any = {
+          _id: uId,
+          email: user.email,
+          name: user.name,
+          avatar: user.avatar,
+        };
+
+        // Create problem results map for faster lookup
+        const problemResultsMap =
+          userSubmissions?.problemResults?.reduce((acc, probResult) => {
+            acc[probResult.problemId.toString()] = probResult;
+            return acc;
+          }, {}) || {};
+
+        // Process all problems (with or without submissions)
+        const problemsDataPromises = Object.values(problems).map(
+          async (problem) => {
+            const probResult = problemResultsMap[problem._id];
+            const latestSubmission = probResult?.latestSubmission;
+
+            // Get detailed testcase status with error messages
+            let testCasesDetails: any[] = [];
+            if (latestSubmission?.testCases) {
+              const testCasePromises = latestSubmission.testCases.map(
+                async (tc: any) => {
+                  const isError =
+                    tc.status !== StatusTestCaseSubmissionEnum.Accepted &&
+                    tc.status !== StatusTestCaseSubmissionEnum.InQueue &&
+                    tc.status !== StatusTestCaseSubmissionEnum.Processing;
+
+                  let errorMessage = null;
+                  if (isError && tc.token) {
+                    try {
+                      const result =
+                        await this.submissionsService.getResultRunCode(
+                          tc.token,
+                        );
+                      errorMessage =
+                        result.message ||
+                        result.stderr ||
+                        result.compile_output ||
+                        null;
+                    } catch (error) {
+                      this.logger.warn(
+                        `Failed to get result for token ${tc.token}: ${error.message}`,
+                      );
+                    }
+                  }
+
+                  return {
+                    testCaseId: tc.testCase?.toString() || null,
+                    status: tc.status,
+                    token: tc.token,
+                    type: tc.type,
+                    errorMessage,
+                  };
+                },
+              );
+
+              testCasesDetails = await Promise.all(testCasePromises);
+            }
+
+            return {
+              problemId: problem._id,
+              name: problem.name,
+              slug: problem.slug,
+              // User's answer from latest submission
+              answer: latestSubmission?.answer || null,
+              language: latestSubmission?.language || null,
+              isMultipleFiles: latestSubmission?.isMultipleFiles || false,
+              latestStatus: latestSubmission?.status || null,
+              latestSubmissionTime: latestSubmission?.createdAt || null,
+              submissionId: latestSubmission?._id?.toString() || null,
+              // Detailed testcase info
+              testCases: testCasesDetails,
+              passedTestCases: testCasesDetails.filter(
+                (tc) => tc.status === StatusTestCaseSubmissionEnum.Accepted,
+              ).length,
+              totalTestCases: testCasesDetails.length,
+            };
+          },
+        );
+
+        const problemsData = await Promise.all(problemsDataPromises);
+
+        // Add problems data to user
+        problemsData.forEach((pd) => {
+          userData[pd.problemId] = pd;
+        });
+
+        return userData;
+      });
+
+    const allUsers = await Promise.all(allUsersPromises);
+
+    return {
+      data: allUsers,
+    };
+  }
 }
