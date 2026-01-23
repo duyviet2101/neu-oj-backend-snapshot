@@ -10,7 +10,10 @@ import { ContestResDto } from '@/modules/contests/dto/contest.res.dto';
 import { plainToInstance } from 'class-transformer';
 import { ListContestReqDto } from '@/modules/contests/dto/list-contest.req.dto';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
-import { StatusContestEnum } from '@/constants/entity.enum.constant';
+import {
+  ExamineeAccessModeEnum,
+  StatusContestEnum,
+} from '@/constants/entity.enum.constant';
 import { paginate } from '@/utils/offset-pagination';
 import convertSlugToId from '@/helpers/convertSlugToId';
 import { TestCase } from '@/schemas/test-case.schema';
@@ -188,6 +191,17 @@ export class ContestsService {
         `Contest with slug '${slug}' not found or not public.`,
       );
     }
+
+    const mode = contest.settings.examinee.mode;
+    const allowedUsers = contest.settings.examinee.allowedUsers;
+
+    if (mode === ExamineeAccessModeEnum.RESTRICTED_ACCESS) {
+      const user = allowedUsers.find((item) => item._id.toString() === userId);
+      if (!user) {
+        throw new BadRequestException(`user_not_allowed_to_sign_up_contest`);
+      }
+    }
+
     if (
       contest.status === StatusContestEnum.PUBLIC_WITH_PASSWORD &&
       contest.password !== password

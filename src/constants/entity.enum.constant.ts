@@ -29,6 +29,11 @@ export enum RoleShareContestEnum {
   EDIT = 'edit',
 }
 
+export enum ExamineeAccessModeEnum {
+  FREE_ACCESS = 'free_access',
+  RESTRICTED_ACCESS = 'restricted_access',
+}
+
 export enum StatusSubmissionEnum {
   InQueue = 1,
   Processing = 2,

@@ -19,6 +19,9 @@ import { UpdateContestReqDto } from '@/modules/contests/dto/update-contest.req.d
 import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
 import { AddModSharedReqDto } from '@/modules/contests/dto/add-mod-shared.req.dto';
 import { ReorderProblemContestReqDto } from '@/modules/contests/dto/reorder-problem-contest-req.dto';
+import { RemoveExamineeReqDto } from './dto/remove-examinee.req.dto';
+import { UpdateTimeSignUpReqDto } from './dto/update-time-sign-up.req.dto';
+import { SaveExamineeSettingReqDto } from './dto/save-examinee-setting.req.dto';
 
 @Controller('administrator-contests')
 export class AdministratorContestsController {
@@ -154,5 +157,55 @@ export class AdministratorContestsController {
     @CurrentUser() userToken: JwtPayloadType,
   ) {
     return this.administratorContestService.getDataset(slug, userToken.id);
+  }
+
+  @Get(':slug/settings/examinee')
+  async getExamineeSettings(
+    @Param('slug') slug: string,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.administratorContestService.getExamineeSettings(
+      slug,
+      userToken.id,
+    );
+  }
+
+  @Delete(':slug/settings/examinee')
+  async removeExaminee(
+    @Param('slug') slug: string,
+    @Body() dto: RemoveExamineeReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.administratorContestService.removeExaminee(
+      slug,
+      dto,
+      userToken.id,
+    );
+  }
+
+  @Patch(':slug/settings/examinee/time')
+  async updateTimeSignUp(
+    @Param('slug') slug: string,
+    @Body() dto: UpdateTimeSignUpReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.administratorContestService.updateTimeSignUp(
+      slug,
+      dto,
+      userToken.id,
+    );
+  }
+
+  @Patch(':slug/settings/examinee')
+  async saveExamineeSettings(
+    @Param('slug') slug: string,
+    @Body() dto: SaveExamineeSettingReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.administratorContestService.saveExamineeSettings(
+      slug,
+      dto,
+      userToken.id,
+    );
   }
 }

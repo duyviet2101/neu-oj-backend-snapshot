@@ -2,7 +2,10 @@ import { Exclude, Expose, Type } from 'class-transformer';
 import { UserResDto } from '@/modules/users/dto/user.res.dto';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 import { ValidateNested } from 'class-validator';
-import { RoleShareContestEnum } from '@/constants/entity.enum.constant';
+import {
+  ExamineeAccessModeEnum,
+  RoleShareContestEnum,
+} from '@/constants/entity.enum.constant';
 
 export class SignUp {
   @Expose()
@@ -14,6 +17,9 @@ export class SignUp {
 
   @Expose()
   isLeaved?: boolean;
+
+  @Expose()
+  paddingTime?: number;
 }
 
 export class Problems {
@@ -35,6 +41,23 @@ class SharedWith {
 
   @Expose()
   role: RoleShareContestEnum;
+}
+
+@Exclude()
+export class ExamineeSettings {
+  @Expose()
+  mode: ExamineeAccessModeEnum;
+
+  @Expose()
+  @Type(() => UserResDto)
+  allowedUsers?: UserResDto[];
+}
+
+@Exclude()
+export class ContestSettings {
+  @Expose()
+  @Type(() => ExamineeSettings)
+  examinee: ExamineeSettings;
 }
 
 @Exclude()
@@ -82,6 +105,10 @@ export class ContestResDto {
   @Expose()
   @Type(() => SignUp)
   signUps: SignUp[];
+
+  @Expose()
+  @Type(() => ContestSettings)
+  settings: ContestSettings;
 
   @Expose()
   @Type(() => Problems)

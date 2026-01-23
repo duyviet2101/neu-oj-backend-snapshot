@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import { User, UserDocument } from '@/schemas/user.schema';
 import {
+  ExamineeAccessModeEnum,
   RoleShareContestEnum,
   StatusContestEnum,
 } from '@/constants/entity.enum.constant';
@@ -23,6 +24,16 @@ type SignUp = {
   user: UserDocument;
   signUpTime: Date;
   isLeaved?: boolean;
+  paddingTime?: number;
+};
+
+type ExamineeSettings = {
+  mode: ExamineeAccessModeEnum;
+  allowedUsers?: UserDocument[];
+};
+
+type ContestSettings = {
+  examinee: ExamineeSettings;
 };
 
 export type ContestDocument = HydratedDocument<Contest>;
@@ -155,11 +166,42 @@ export class Contest {
           type: Boolean,
           default: false,
         },
+        paddingTime: {
+          type: Number,
+          default: 0,
+        },
         _id: false,
       },
     ],
   })
   signUps: SignUp[];
+
+  @Prop({
+    type: {
+      examinee: {
+        mode: {
+          type: String,
+          enum: ExamineeAccessModeEnum,
+          default: ExamineeAccessModeEnum.FREE_ACCESS,
+        },
+        allowedUsers: [
+          {
+            type: MongooseSchema.Types.ObjectId,
+            ref: User.name,
+            autopopulate: true,
+          },
+        ],
+      },
+      _id: false,
+    },
+    default: {
+      examinee: {
+        mode: ExamineeAccessModeEnum.FREE_ACCESS,
+        allowedUsers: [],
+      },
+    },
+  })
+  settings: ContestSettings;
 
   @Prop({
     type: MongooseSchema.Types.ObjectId,

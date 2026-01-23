@@ -204,4 +204,15 @@ export class UsersService {
       enableCircularCheck: true,
     });
   }
+
+  async findManyByEmails(emails: string[]): Promise<UserResDto[]> {
+    const users = await this.userModel
+      .find({
+        email: { $in: emails },
+      })
+      .select(this.defaultUserProjection);
+    return plainToInstance(UserResDto, users, {
+      enableCircularCheck: true,
+    });
+  }
 }

@@ -12,6 +12,7 @@ import { TestCase } from '@/schemas/test-case.schema';
 import { Submission } from '@/schemas/submission.schema';
 import {
   AdminList,
+  ExamineeAccessModeEnum,
   RoleShareContestEnum,
   RoleShareProblemEnum,
   StatusContestEnum,
@@ -31,7 +32,7 @@ import { paginate } from '@/utils/offset-pagination';
 import { UpdateContestReqDto } from '@/modules/contests/dto/update-contest.req.dto';
 import { AddProblemContestReqDto } from '@/modules/contests/dto/add-problem-contest.req.dto';
 import { AddModSharedReqDto } from '@/modules/contests/dto/add-mod-shared.req.dto';
-import { omit } from 'lodash';
+import { omit, pick } from 'lodash';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
 import {
@@ -42,6 +43,12 @@ import { AdministratorProblemsService } from '@/modules/administrator-problems/a
 import { UsersService } from '@/modules/users/users.service';
 import { SubmissionsService } from '@/modules/submissions/submissions.service';
 import { ReorderProblemContestReqDto } from '@/modules/contests/dto/reorder-problem-contest-req.dto';
+import {
+  RemoveExamineeReqDto,
+  RemoveExamineeTypeEnum,
+} from './dto/remove-examinee.req.dto';
+import { UpdateTimeSignUpReqDto } from './dto/update-time-sign-up.req.dto';
+import { SaveExamineeSettingReqDto } from './dto/save-examinee-setting.req.dto';
 
 @Injectable()
 export class AdministratorContestsService {
@@ -1084,6 +1091,257 @@ export class AdministratorContestsService {
 
     return {
       data: allUsers,
+    };
+  }
+
+  async saveExamineeSettings(
+    slug: string,
+    dto: SaveExamineeSettingReqDto,
+    userId: string,
+  ) {
+    await this.checkAuthorizedUser(
+      convertSlugToId(slug),
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    const contest = await this.contestModel.findOne({
+      _id: convertSlugToId(slug),
+    });
+
+    if (!contest) {
+      throw new ValidationException(ErrorCode.CONTEST_NOT_FOUND);
+    }
+
+    const updateFields: Record<string, any> = {};
+
+    if (dto.mode) {
+      updateFields['settings.examinee.mode'] = dto.mode;
+
+      if (dto.mode === ExamineeAccessModeEnum.FREE_ACCESS) {
+        updateFields['settings.examinee.allowedUsers'] = [];
+      } else {
+        updateFields['settings.examinee.allowedUsers'] = contest.signUps.map(
+          (signUp) => signUp.user._id.toString(),
+        );
+      }
+    }
+
+    if (dto.allowedUsers) {
+      const users = await this.usersService.findManyByEmails(dto.allowedUsers);
+      const userIds = users.map((user) => user._id);
+
+      // Use $addToSet to add without duplicates
+      await this.contestModel.updateOne(
+        {
+          _id: convertSlugToId(slug),
+        },
+        {
+          $addToSet: {
+            'settings.examinee.allowedUsers': { $each: userIds },
+          },
+        },
+      );
+    }
+
+    if (Object.keys(updateFields).length > 0) {
+      await this.contestModel.updateOne(
+        {
+          _id: convertSlugToId(slug),
+        },
+        {
+          $set: updateFields,
+        },
+      );
+    }
+
+    return {};
+  }
+
+  async getExamineeSettings(slug: string, userId: string) {
+    await this.checkAuthorizedUser(
+      convertSlugToId(slug),
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    const contest = await this.contestModel.findOne({
+      _id: convertSlugToId(slug),
+    });
+
+    if (!contest?.settings?.examinee) {
+      if (!contest.settings) {
+        contest.settings = {
+          examinee: {
+            mode: ExamineeAccessModeEnum.FREE_ACCESS,
+            allowedUsers: [],
+          },
+        };
+      } else {
+        contest.settings.examinee = {
+          mode: ExamineeAccessModeEnum.FREE_ACCESS,
+          allowedUsers: [],
+        };
+      }
+    }
+    if (!contest) {
+      throw new ValidationException(ErrorCode.CONTEST_NOT_FOUND);
+    }
+
+    if (
+      contest.settings.examinee.mode ===
+      ExamineeAccessModeEnum.RESTRICTED_ACCESS
+    ) {
+      const notSigned = contest.settings.examinee.allowedUsers.filter(
+        (user) =>
+          !contest.signUps.some(
+            (signUp) => signUp.user._id.toString() === user._id.toString(),
+          ),
+      );
+      contest.signUps = contest.signUps.concat(
+        notSigned.map((user) => ({
+          user,
+          signUpTime: null,
+          isLeaved: false,
+          paddingTime: 0,
+        })),
+      );
+    }
+
+    contest.signUps = contest.signUps.sort((a, b) =>
+      a.user.email.localeCompare(b.user.email),
+    );
+
+    return plainToInstance(
+      ContestResDto,
+      pick(contest.toJSON({ flattenObjectIds: true }), [
+        'signUps',
+        'settings.examinee',
+        'startTime',
+        'endTime',
+        'duration',
+      ]),
+      {
+        enableCircularCheck: true,
+      },
+    );
+  }
+
+  async removeExaminee(
+    slug: string,
+    dto: RemoveExamineeReqDto,
+    userId: string,
+  ) {
+    await this.checkAuthorizedUser(
+      convertSlugToId(slug),
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    const pullOption = {};
+
+    if (dto.type === RemoveExamineeTypeEnum.CLEAR_SIGNUP) {
+      pullOption['signUps'] = {
+        user: dto.examineeId,
+      };
+    } else if (dto.type === RemoveExamineeTypeEnum.REMOVE_USER) {
+      pullOption['settings.examinee.allowedUsers'] = dto.examineeId;
+      pullOption['signUps'] = {
+        user: dto.examineeId,
+      };
+    }
+
+    await this.contestModel.findOneAndUpdate(
+      {
+        _id: convertSlugToId(slug),
+      },
+      {
+        $pull: pullOption,
+      },
+      {
+        new: true,
+      },
+    );
+
+    return {
+      message: 'Signup removed successfully',
+    };
+  }
+
+  async updateTimeSignUp(
+    slug: string,
+    dto: UpdateTimeSignUpReqDto,
+    userId: string,
+  ) {
+    await this.checkAuthorizedUser(
+      convertSlugToId(slug),
+      userId,
+      RoleShareContestEnum.EDIT,
+    );
+
+    const contestId = convertSlugToId(slug);
+
+    // Find the contest and the specific examinee signup
+    const contest = await this.contestModel.findOne({
+      _id: contestId,
+      'signUps.user': dto.examineeId,
+    });
+
+    if (!contest) {
+      throw new ValidationException(ErrorCode.CONTEST_NOT_FOUND);
+    }
+
+    const signUpIndex = contest.signUps.findIndex(
+      (signup) => signup.user._id.toString() === dto.examineeId,
+    );
+
+    if (signUpIndex === -1) {
+      throw new ValidationException(ErrorCode.EXAMINEE_NOT_FOUND);
+    }
+
+    const currentSignUp = contest.signUps[signUpIndex];
+    const currentSignUpTime = new Date(currentSignUp.signUpTime).getTime();
+    const currentPaddingTime = currentSignUp.paddingTime || 0;
+
+    // Calculate new values:
+    // - dto.time > 0: extend time -> shift signUpTime forward (later) -> less elapsed = more remaining
+    // - dto.time < 0: reduce time -> shift signUpTime backward (earlier) -> more elapsed = less remaining
+    // The delta in minutes is subtracted from paddingTime so that:
+    // newSignUpTime + newPaddingTime (in ms) = originalSignUpTime (when user first signed up)
+    const deltaMs = dto.time * 60 * 1000;
+    const newSignUpTime = new Date(currentSignUpTime + deltaMs);
+    const newPaddingTime = currentPaddingTime - dto.time;
+
+    // Update the specific signup entry
+    const result = await this.contestModel.findOneAndUpdate(
+      {
+        _id: contestId,
+        'signUps.user': dto.examineeId,
+      },
+      {
+        $set: {
+          'signUps.$.signUpTime': newSignUpTime,
+          'signUps.$.paddingTime': newPaddingTime,
+        },
+        updatedBy: userId,
+      },
+      {
+        new: true,
+      },
+    );
+
+    const updatedSignUp = result.signUps.find(
+      (signup) => signup.user._id.toString() === dto.examineeId,
+    );
+
+    return {
+      message: 'Time updated successfully',
+      data: {
+        examineeId: dto.examineeId,
+        signUpTime: updatedSignUp.signUpTime,
+        paddingTime: updatedSignUp.paddingTime,
+        adjustedMinutes: dto.time,
+      },
     };
   }
 }

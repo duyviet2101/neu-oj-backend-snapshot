@@ -12,6 +12,7 @@ export enum ErrorCode {
   TEST_CASE_NOT_FOUND = 'test_case_not_found',
 
   CONTEST_NOT_FOUND = 'contest_not_found',
+  EXAMINEE_NOT_FOUND = 'examinee_not_found',
   PROBLEM_ALREADY_ADDED = 'problem_already_added',
 
   SUBMISSION_NOT_FOUND = 'submission_not_found',
