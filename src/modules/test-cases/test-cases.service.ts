@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { TestCase } from '@/schemas/test-case.schema';
 import { FilterQuery, Model } from 'mongoose';
@@ -12,6 +12,8 @@ import { ListTestCasesReqDto } from '@/modules/test-cases/dto/list-test-cases.re
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { paginate } from '@/utils/offset-pagination';
 import _ from 'lodash';
+import { parseFileName } from '@/utils/parse-file-name.util';
+import { unzipTextFiles } from '@/utils/unzip.util';
 
 @Injectable()
 export class TestCasesService {
@@ -378,6 +380,114 @@ export class TestCasesService {
         error.stack,
       );
       return false;
+    }
+  }
+
+  /**
+   * Create test cases from zip file
+   */
+  async createTestCasesFromZip(
+    problemId: string,
+    file: Express.Multer.File,
+    creatorId: string,
+  ): Promise<TestCaseResDto[]> {
+    try {
+      const lastTestCase = await this.testCaseModel
+        .findOne({ problem: problemId })
+        .sort({ index: -1 })
+        .exec();
+
+      let currentIndex = lastTestCase ? lastTestCase.index + 1 : 1;
+
+      const files = unzipTextFiles(file.buffer);
+      const testCaseMap: Record<number, { input?: string; output?: string }> =
+        {};
+
+      for (const f of files) {
+        const parts = f.name.split(/[\\/]/);
+        const baseName = parts.pop();
+        if (!baseName) continue;
+        const parsed = parseFileName(baseName);
+        if (!parsed) continue;
+
+        const { index, type } = parsed;
+
+        if (!testCaseMap[index]) {
+          testCaseMap[index] = {};
+        }
+
+        if (type === 'inp') {
+          if (testCaseMap[index].input !== undefined) {
+            throw new BadRequestException(
+              `Duplicate input file for test case ${index}`,
+            );
+          }
+          testCaseMap[index].input = f.content;
+        }
+
+        if (type === 'out') {
+          if (testCaseMap[index].output !== undefined) {
+            throw new BadRequestException(
+              `Duplicate output file for test case ${index}`,
+            );
+          }
+          testCaseMap[index].output = f.content;
+        }
+      }
+
+      if (Object.keys(testCaseMap).length === 0) {
+        throw new BadRequestException(
+          'The zip file does not contain a valid .inp/.out file.',
+        );
+      }
+
+      const sortedIndexes = Object.keys(testCaseMap)
+        .map(Number)
+        .sort((a, b) => a - b);
+
+      const createdTestCases = [];
+
+      for (const idx of sortedIndexes) {
+        const tc = testCaseMap[idx];
+
+        if (!tc.input || !tc.output) {
+          throw new BadRequestException(
+            `Test case ${idx} is missing input or output.`,
+          );
+        }
+
+        const created = await this.testCaseModel.create({
+          input: tc.input,
+          output: tc.output,
+          explanation: '',
+          isSample: false,
+          tag: '',
+          problem: problemId,
+          createdBy: creatorId,
+          index: currentIndex++,
+        });
+
+        createdTestCases.push(created);
+      }
+
+      const plainTestCases = createdTestCases.map((tc) =>
+        _.omit(
+          typeof (tc as any).toObject === 'function'
+            ? (tc as any).toObject()
+            : tc,
+          ['__v'],
+        ),
+      );
+
+      return plainToInstance(TestCaseResDto, plainTestCases, {
+        enableCircularCheck: true,
+      });
+    } catch (error) {
+      this.logger.error(
+        `Error creating test cases from zip: ${error.message}`,
+        error.stack,
+      );
+      throw error;
     }
   }
 }

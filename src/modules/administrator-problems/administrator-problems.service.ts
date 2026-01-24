@@ -432,4 +432,22 @@ export class AdministratorProblemsService {
 
     return this.testCasesService.deleteById(testCaseId);
   }
+
+  async createTestCasesFromZip(
+    problemId: string,
+    file: Express.Multer.File,
+    creatorId: string,
+  ): Promise<TestCaseResDto[]> {
+    await this.checkAuthorizedUser(
+      problemId,
+      creatorId,
+      RoleShareProblemEnum.EDIT,
+    );
+
+    return this.testCasesService.createTestCasesFromZip(
+      problemId,
+      file,
+      creatorId,
+    );
+  }
 }

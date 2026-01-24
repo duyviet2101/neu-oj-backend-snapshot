@@ -7,7 +7,13 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
+  ParseFilePipe,
+  FileTypeValidator,
+  MaxFileSizeValidator,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
 import { CurrentUser } from '@/decorators/current-user.decorator';
 import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
@@ -132,6 +138,39 @@ export class AdministratorProblemsController {
     return this.administratorProblemsService.deleteTestCase(
       convertSlugToId(slug),
       id,
+      userToken.id,
+    );
+  }
+
+  @Post(':slug/test-cases-from-zip')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: 10 * 1024 * 1024,
+      },
+    }),
+  )
+  async createTestCasesFromZip(
+    @Param('slug') slug: string,
+    @UploadedFile(
+      new ParseFilePipe({
+        fileIsRequired: true,
+        validators: [
+          new FileTypeValidator({
+            fileType: /(zip|application\/zip|application\/x-zip-compressed)/,
+          }),
+          new MaxFileSizeValidator({
+            maxSize: 10 * 1024 * 1024,
+          }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.administratorProblemsService.createTestCasesFromZip(
+      convertSlugToId(slug),
+      file,
       userToken.id,
     );
   }
