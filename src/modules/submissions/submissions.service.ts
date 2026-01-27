@@ -521,6 +521,15 @@ export class SubmissionsService {
     });
 
     await submission.save();
+
+    // Schedule background status update polling (skip for language 999)
+    if (dto.language.id !== 999) {
+      await this.scheduleStatusUpdate(
+        submission._id.toString(),
+        !!(dto.inContest || dto.contestId),
+      );
+    }
+
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-expect-error
     await submission.populate(['testCases.testCase', 'user']);
@@ -1009,6 +1018,36 @@ export class SubmissionsService {
       SubmissionResDto,
       submission.toJSON({ flattenObjectIds: true }),
       { enableCircularCheck: true },
+    );
+  }
+
+  /**
+   * Schedule a background job to poll and update submission status from Judge0.
+   * This enables real-time status updates without requiring users to view submission details.
+   */
+  async scheduleStatusUpdate(
+    submissionId: string,
+    inContest: boolean,
+  ): Promise<void> {
+    const queueConfig = this.configService.getOrThrow('queue', { infer: true });
+
+    await this.submissionsQueue.add(
+      'update-status',
+      {
+        submissionId,
+        inContest,
+        attempt: 1,
+      },
+      {
+        delay: queueConfig.statusUpdateDelayMs,
+        jobId: `update-status-${submissionId}-1`,
+        removeOnComplete: true,
+        removeOnFail: queueConfig.removeOnFailCount,
+      },
+    );
+
+    this.logger.log(
+      `Scheduled status update for submission ${submissionId} (inContest: ${inContest})`,
     );
   }
 
