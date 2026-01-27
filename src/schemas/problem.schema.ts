@@ -35,6 +35,10 @@ export type LanguageConfig = {
     structure: FileNode;
     files: FileMap;
   };
+  answer?: {
+    structure: FileNode;
+    files: FileMap;
+  };
 };
 
 export type ProblemDocument = HydratedDocument<Problem>;
@@ -85,6 +89,19 @@ export class Problem {
       {
         id: { type: Number, required: true },
         template: {
+          type: {
+            structure: {
+              id: { type: String, required: true },
+              name: { type: String, required: true },
+              type: { type: String, enum: ['file', 'folder'], required: true },
+              children: { type: MongooseSchema.Types.Mixed },
+            },
+            files: { type: MongooseSchema.Types.Mixed },
+            _id: false,
+          },
+          required: false,
+        },
+        answer: {
           type: {
             structure: {
               id: { type: String, required: true },

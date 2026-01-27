@@ -29,6 +29,17 @@ class LanguageTemplate {
   files?: { [path: string]: string };
 }
 
+class LanguageAnswer {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => FileNode)
+  structure?: FileNode;
+
+  @IsOptional()
+  @IsObject()
+  files?: { [path: string]: string };
+}
+
 class LanguageConfig {
   @IsNotEmpty()
   @IsNumber()
@@ -38,6 +49,11 @@ class LanguageConfig {
   @ValidateNested()
   @Type(() => LanguageTemplate)
   template?: LanguageTemplate;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LanguageAnswer)
+  answer?: LanguageAnswer;
 }
 
 class MultipleFiles {

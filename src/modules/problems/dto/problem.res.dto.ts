@@ -36,6 +36,16 @@ export class LanguageTemplateResDto {
   files?: { [path: string]: string };
 }
 
+export class LanguageAnswerResDto {
+  @Expose()
+  @Type(() => FileNodeResDto)
+  @ValidateNested()
+  structure?: FileNodeResDto;
+
+  @Expose()
+  files?: { [path: string]: string };
+}
+
 export class LanguageConfigResDto {
   @Expose()
   id: number;
@@ -44,6 +54,11 @@ export class LanguageConfigResDto {
   @Type(() => LanguageTemplateResDto)
   @ValidateNested()
   template?: LanguageTemplateResDto;
+
+  @Expose()
+  @Type(() => LanguageAnswerResDto)
+  @ValidateNested()
+  answer?: LanguageAnswerResDto;
 }
 
 export class SharedWithDto {
