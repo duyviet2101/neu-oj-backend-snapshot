@@ -54,6 +54,31 @@ class MultipleFiles {
   // languages: string[];
 }
 
+class AIConversationHistoryDto {
+  @IsEnum(['user', 'assistant'])
+  role: 'user' | 'assistant';
+
+  @IsString()
+  content: string;
+
+  timestamp: Date;
+}
+
+class AIMetadataDto {
+  @IsBoolean()
+  isAIGenerated: boolean;
+
+  @IsString()
+  @IsOptional()
+  initialPrompt?: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AIConversationHistoryDto)
+  @IsOptional()
+  conversationHistory?: AIConversationHistoryDto[];
+}
+
 export class CreateProblemReqDto {
   @IsNotEmpty()
   @IsString()
@@ -105,4 +130,9 @@ export class CreateProblemReqDto {
   @IsString()
   @IsEnum(StatusProblemEnum)
   readonly status: string;
+
+  @ValidateNested()
+  @Type(() => AIMetadataDto)
+  @IsOptional()
+  aiMetadata?: AIMetadataDto;
 }

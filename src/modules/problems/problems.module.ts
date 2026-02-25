@@ -9,6 +9,7 @@ import {
   ProblemSubmission,
   ProblemSubmissionSchema,
 } from '@/schemas/problem-submission.schema';
+import { AIModule } from '@/modules/ai/ai.module'; // 👈 IMPORT MODULE
 
 @Module({
   imports: [
@@ -18,9 +19,10 @@ import {
       { name: ProblemSubmission.name, schema: ProblemSubmissionSchema },
     ]),
     forwardRef(() => TagsModule),
+    AIModule, // 👈 THÊM DÒNG NÀY
   ],
   controllers: [ProblemsController],
-  providers: [ProblemsService],
+  providers: [ProblemsService], // 👈 XOÁ AIService
   exports: [ProblemsService],
 })
 export class ProblemsModule {}

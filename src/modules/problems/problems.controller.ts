@@ -1,11 +1,11 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Post, Body } from '@nestjs/common';
 import { ProblemsService } from '@/modules/problems/problems.service';
 import { ListProblemReqDto } from '@/modules/problems/dto/list-problem.req.dto';
 import { CurrentUser } from '@/decorators/current-user.decorator';
 import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
-
+import { AIGenerateProblemDto } from '@/modules/problems/dto/ai-generate-problem.req.dto';
 @Controller('problems')
 export class ProblemsController {
   constructor(private readonly problemsService: ProblemsService) {}
@@ -34,5 +34,21 @@ export class ProblemsController {
   // @UseInterceptors(CacheInterceptor)
   async findOneEmbed(@Param('slug') slug: string): Promise<ProblemResDto> {
     return this.problemsService.findOneEmbed(slug);
+  }
+
+  @Post('ai-generate')
+  async generateProblemWithAI(
+    @Body() dto: AIGenerateProblemDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ) {
+    return this.problemsService.generateProblem(
+      {
+        requirements: dto.requirements,
+        language: dto.language,
+        difficulty: dto.difficulty,
+      },
+      { id: userToken.id },
+      { maxIterations: 3 },
+    );
   }
 }

@@ -63,7 +63,7 @@ import { CustomThrottlerGuard } from '@/guards/custom-throttler.guard';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: async (configService: ConfigService) => ({
-        uri: configService.getOrThrow('database.uri', { infer: true }),
+        uri: configService.getOrThrow<string>('database.uri'),
         connectionFactory: (connection: Connection) => {
           // eslint-disable-next-line @typescript-eslint/no-require-imports
           connection.plugin(require('mongoose-autopopulate'));

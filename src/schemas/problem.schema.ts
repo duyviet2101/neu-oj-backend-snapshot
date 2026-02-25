@@ -39,6 +39,12 @@ export type LanguageConfig = {
 
 export type ProblemDocument = HydratedDocument<Problem>;
 
+export type AIGenerationHistory = {
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+};
+
 @Schema({ timestamps: true })
 export class Problem {
   @Prop({
@@ -183,6 +189,27 @@ export class Problem {
     autopopulate: true,
   })
   createdBy: UserDocument;
+
+  @Prop({
+    type: {
+      isAIGenerated: { type: Boolean, default: false },
+      initialPrompt: { type: String, required: false },
+      conversationHistory: [
+        {
+          role: { type: String, enum: ['user', 'assistant'], required: true },
+          content: { type: String, required: true },
+          timestamp: { type: Date, required: true },
+        },
+      ],
+      _id: false,
+    },
+    required: false,
+  })
+  aiMetadata?: {
+    isAIGenerated: boolean;
+    initialPrompt?: string;
+    conversationHistory?: AIGenerationHistory[];
+  };
 
   @Prop({
     type: MongooseSchema.Types.ObjectId,
