@@ -6,6 +6,7 @@ import { JwtPayloadType } from '@/modules/auth/types/jwt-payload.type';
 import { OffsetPaginatedDto } from '@/common/dto/offset-pagination/paginated.dto';
 import { ProblemResDto } from '@/modules/problems/dto/problem.res.dto';
 import { AIGenerateProblemDto } from '@/modules/problems/dto/ai-generate-problem.req.dto';
+import { AIGenerateProblemResDto } from './interfaces/ai-problem-response.interface';
 @Controller('problems')
 export class ProblemsController {
   constructor(private readonly problemsService: ProblemsService) {}
@@ -40,11 +41,11 @@ export class ProblemsController {
   async generateProblemWithAI(
     @Body() dto: AIGenerateProblemDto,
     @CurrentUser() userToken: JwtPayloadType,
-  ) {
+  ): Promise<AIGenerateProblemResDto> {
     return this.problemsService.generateProblem(
       {
         requirements: dto.requirements,
-        language: dto.language,
+        languageIds: dto.languageIds,
         difficulty: dto.difficulty,
       },
       { id: userToken.id },

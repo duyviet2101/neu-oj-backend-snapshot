@@ -85,6 +85,7 @@ export class ProblemGeneratorService {
   }
 
   private validateAndNormalizeProblem(data: any): ProgrammingProblem {
+    // Validate các field bắt buộc
     const required = [
       'name',
       'problemStatement',
@@ -104,21 +105,6 @@ export class ProblemGeneratorService {
       outputFormat: data.outputFormat,
       constraints: data.constraints || '',
       note: data.note || '',
-      difficulty: this.normalizeDifficulty(data.difficulty),
-      tags: Array.isArray(data.tags) ? data.tags : [],
-      languages: Array.isArray(data.languages)
-        ? data.languages
-        : ['cpp', 'java', 'python'],
-      multipleFiles: data.multipleFiles || {},
-      status: 'draft',
     };
-  }
-
-  private normalizeDifficulty(difficulty: string): 'easy' | 'medium' | 'hard' {
-    const normalized = difficulty?.toLowerCase();
-    if (['easy', 'medium', 'hard'].includes(normalized)) {
-      return normalized as 'easy' | 'medium' | 'hard';
-    }
-    return 'medium';
   }
 }

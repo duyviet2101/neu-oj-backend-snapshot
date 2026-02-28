@@ -5,14 +5,7 @@ export interface ProgrammingProblem {
   outputFormat: string;
   constraints: string;
   note?: string;
-
-  difficulty: 'easy' | 'medium' | 'hard';
-
   tags?: string[];
-  multipleFiles?: Record<string, any>;
-  languages?: string[];
-
-  status?: 'draft' | 'public' | 'private';
 }
 
 export interface ProgrammingCritic {

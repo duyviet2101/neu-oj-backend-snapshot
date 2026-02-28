@@ -9,7 +9,8 @@ import {
   ProblemSubmission,
   ProblemSubmissionSchema,
 } from '@/schemas/problem-submission.schema';
-import { AIModule } from '@/modules/ai/ai.module'; // 👈 IMPORT MODULE
+import { AIModule } from '@/modules/ai/ai.module';
+import { AdministratorProblemsModule } from '@/modules/administrator-problems/administrator-problems.module';
 
 @Module({
   imports: [
@@ -19,10 +20,11 @@ import { AIModule } from '@/modules/ai/ai.module'; // 👈 IMPORT MODULE
       { name: ProblemSubmission.name, schema: ProblemSubmissionSchema },
     ]),
     forwardRef(() => TagsModule),
-    AIModule, // 👈 THÊM DÒNG NÀY
+    AIModule,
+    forwardRef(() => AdministratorProblemsModule),
   ],
   controllers: [ProblemsController],
-  providers: [ProblemsService], // 👈 XOÁ AIService
+  providers: [ProblemsService],
   exports: [ProblemsService],
 })
 export class ProblemsModule {}

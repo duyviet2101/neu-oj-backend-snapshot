@@ -1,4 +1,11 @@
-import { IsEnum, IsString, MinLength } from 'class-validator';
+import {
+  IsArray,
+  IsEnum,
+  IsInt,
+  IsString,
+  MinLength,
+  ArrayNotEmpty,
+} from 'class-validator';
 import { ProblemDifficultyEnum } from '@/constants/entity.enum.constant';
 
 export class AIGenerateProblemDto {
@@ -9,6 +16,8 @@ export class AIGenerateProblemDto {
   @IsEnum(ProblemDifficultyEnum)
   difficulty: ProblemDifficultyEnum;
 
-  @IsString()
-  language: string; // 👈 cpp | python | java
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsInt({ each: true })
+  languageIds: number[]; // 👈 gửi id thay vì tên ngôn ngữ
 }

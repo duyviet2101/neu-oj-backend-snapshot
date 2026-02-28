@@ -5,9 +5,11 @@ export interface AIProblemResponse {
   outputFormat: string;
   constraints: string;
   note?: string;
+}
 
-  difficulty: 'easy' | 'medium' | 'hard';
-
-  tags?: string[];
-  languages?: string[];
+export interface AIGenerateProblemResDto {
+  slug: string;
+  _id: string;
+  name: string;
+  difficulty: string;
 }

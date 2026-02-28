@@ -43,9 +43,6 @@ Trả về kết quả dưới dạng JSON với cấu trúc:
   "outputFormat": "Format output",
   "constraints": "Các ràng buộc",
   "note": "Ghi chú (nếu có)",
-  "difficulty": "easy|medium|hard",
-  "tags": ["tag1", "tag2"],
-  "languages": ["cpp", "...", "..."],
   "status": "draft"
 }}
 `;
@@ -85,7 +82,6 @@ CHECKLIST BẮT BUỘC (thiếu 1 mục → KHÔNG ĐƯỢC Approved):
 3. Input format rõ ràng từng dòng, từng giá trị
 4. Output format chính xác, không gây hiểu nhầm
 5. Constraints đầy đủ và hợp lý với bài toán
-6. Độ khó (difficulty) PHÙ HỢP với nội dung và yêu cầu
 
 QUY TẮC ĐÁNH GIÁ:
 - Nếu THIẾU hoặc YẾU bất kỳ mục nào → status = "Rejected"

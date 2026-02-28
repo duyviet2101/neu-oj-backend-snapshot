@@ -8,7 +8,6 @@ import { ProblemPaginatedDto } from '@/modules/problems/dto/problem-paginated.dt
 import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.dto';
 import { plainToInstance } from 'class-transformer';
 import { paginate } from '@/utils/offset-pagination';
-import { Tag, TagDocument } from '@/schemas/tag.schema';
 import {
   StatusProblemEnum,
   StatusSubmissionEnum,
@@ -23,7 +22,8 @@ import { TestCase } from '@/schemas/test-case.schema';
 import { ProblemSubmission } from '@/schemas/problem-submission.schema';
 import { AIService } from '@/modules/ai/ai.service';
 import { LANGUAGE_MAP } from '@/constants/language.constant';
-import { AIProblemResponse } from './interfaces/ai-problem-response.interface';
+import { AIGenerateProblemResDto } from './interfaces/ai-problem-response.interface';
+import { AdministratorProblemsService } from '@/modules/administrator-problems/administrator-problems.service';
 
 @Injectable()
 export class ProblemsService {
@@ -39,8 +39,8 @@ export class ProblemsService {
     private testCaseModel: Model<TestCase>,
     @InjectModel(ProblemSubmission.name)
     private problemSubmissionModel: Model<ProblemSubmission>,
-    @InjectModel(Tag.name) private tagModel: Model<TagDocument>,
     private aiService: AIService,
+    private administratorProblemsService: AdministratorProblemsService,
   ) {}
 
   async findMany(
@@ -518,195 +518,56 @@ export class ProblemsService {
   }
 
   async generateProblem(
-    input: { language: string; difficulty: string; requirements: string },
+    input: { languageIds: number[]; difficulty: string; requirements: string },
     user: { id: string },
     config: { maxIterations?: number } = {},
-  ) {
-    this.logger.log('Starting AI problem generation');
-
-    const promptText = this.buildPromptText(input);
+  ): Promise<AIGenerateProblemResDto> {
+    const languageContext = this.buildLanguageContext(input.languageIds);
+    const promptText = `
+    Languages: ${languageContext}
+    Difficulty: ${input.difficulty}
+    Requirements: ${input.requirements}
+  `.trim();
 
     const generatedProblem = await this.aiService.generateProblem(promptText, {
       maxIterations: config.maxIterations || 3,
     });
 
-    this.logger.log('AI generation completed, converting to DTO');
+    const createDto: CreateProblemReqDto = {
+      name: generatedProblem.name,
+      problemStatement: generatedProblem.problemStatement,
+      inputFormat: generatedProblem.inputFormat,
+      outputFormat: generatedProblem.outputFormat,
+      constraints: generatedProblem.constraints || '',
+      note: generatedProblem.note || '',
+      difficulty: input.difficulty,
+      languages: input.languageIds.map((id) => ({ id })),
+      tags: [],
+      status: StatusProblemEnum.DRAFT,
+      multipleFiles: { status: false },
+      aiMetadata: { isAIGenerated: true, initialPrompt: input.requirements },
+    };
 
-    const createDto = await this.buildCreateProblemDtoFromAI(
-      generatedProblem,
-      input.requirements,
+    const created = await this.administratorProblemsService.create(
+      createDto,
+      user.id,
     );
 
-    this.logger.log('Creating problem in database');
-
-    const problem = await this.create(createDto, user);
-
-    this.logger.log(`Problem created successfully: ${problem.slug}`);
-
     return {
-      success: true,
-      slug: problem.slug,
-      _id: problem._id,
-      problem: {
-        name: problem.name,
-        difficulty: problem.difficulty,
-        tags: problem.tags,
-      },
+      slug: created.slug,
+      _id: created._id,
+      name: created.name,
+      difficulty: created.difficulty,
     };
   }
 
-  /**
-   * Build prompt text cho AI
-   */
-  private buildPromptText(input: {
-    language: string;
-    difficulty: string;
-    requirements: string;
-  }): string {
-    return `
-        Language: ${input.language}
-        Difficulty: ${input.difficulty}
+  private buildLanguageContext(languageIds: number[]): string {
+    const idToName = Object.fromEntries(
+      Object.values(LANGUAGE_MAP).map((info) => [info.id, info.name]),
+    );
 
-        Requirements:
-        ${input.requirements}
-            `.trim();
-  }
+    const names = languageIds.map((id) => idToName[id]).filter(Boolean);
 
-  /**
-   * Convert AI Problem → CreateProblemReqDto
-   */
-  private async buildCreateProblemDtoFromAI(
-    aiProblem: AIProblemResponse,
-    initialPrompt: string,
-  ): Promise<CreateProblemReqDto> {
-    const languages = this.mapLanguages(aiProblem.languages || []);
-    const tagIds = await this.mapTags(aiProblem.tags || []);
-
-    return {
-      name: aiProblem.name,
-      problemStatement: aiProblem.problemStatement,
-      inputFormat: aiProblem.inputFormat,
-      outputFormat: aiProblem.outputFormat,
-      constraints: aiProblem.constraints || '',
-      note: aiProblem.note || '',
-
-      difficulty: this.mapDifficulty(aiProblem.difficulty),
-      status: StatusProblemEnum.DRAFT,
-
-      tags: tagIds,
-      languages: languages,
-
-      multipleFiles: {
-        status: false,
-      },
-
-      aiMetadata: {
-        isAIGenerated: true,
-        initialPrompt: initialPrompt,
-        conversationHistory: [
-          {
-            role: 'user',
-            content: initialPrompt,
-            timestamp: new Date(),
-          },
-          {
-            role: 'assistant',
-            content: JSON.stringify(aiProblem, null, 2),
-            timestamp: new Date(),
-          },
-        ],
-      },
-    };
-  }
-
-  /**
-   * Map languages từ string[] → LanguageConfig[]
-   * SỬ DỤNG LANGUAGE_MAP từ constants
-   */
-  private mapLanguages(languageStrings: string[]) {
-    const languages = [];
-
-    for (const langStr of languageStrings) {
-      // Normalize: lowercase và bỏ khoảng trắng
-      const normalized = langStr.toLowerCase().trim();
-
-      // Tìm trong LANGUAGE_MAP
-      const langInfo = LANGUAGE_MAP[normalized];
-
-      if (langInfo) {
-        languages.push({
-          id: langInfo.id,
-          // Template và answer sẽ được tạo sau
-          template: undefined,
-          answer: undefined,
-        });
-        this.logger.log(
-          `Mapped language: ${langStr} → ${langInfo.name} (ID: ${langInfo.id})`,
-        );
-      } else {
-        this.logger.warn(`Language not found in LANGUAGE_MAP: ${langStr}`);
-      }
-    }
-
-    // Default: nếu không có languages hợp lệ, dùng C++ và Python
-    if (languages.length === 0) {
-      this.logger.log(
-        'No valid languages found, using defaults: C++ and Python',
-      );
-      languages.push({ id: LANGUAGE_MAP.cpp.id }, { id: LANGUAGE_MAP.py.id });
-    }
-
-    return languages;
-  }
-
-  /**
-   * Map tags từ string[] → ObjectId[]
-   * Tạo mới tag nếu chưa tồn tại
-   */
-  private async mapTags(tagStrings: string[]): Promise<string[]> {
-    const tagIds: string[] = [];
-
-    for (const tagName of tagStrings) {
-      // Tìm tag trong DB (case-insensitive)
-      let tag = await this.tagModel.findOne({
-        name: { $regex: new RegExp(`^${tagName}$`, 'i') },
-      });
-
-      // Nếu chưa có, tạo mới
-      if (!tag) {
-        this.logger.log(`Creating new tag: ${tagName}`);
-        tag = await this.tagModel.create({ name: tagName });
-      }
-
-      tagIds.push(tag._id.toString());
-    }
-
-    return tagIds;
-  }
-
-  /**
-   * Map difficulty từ AI response sang enum
-   */
-  private mapDifficulty(difficulty: string): string {
-    const normalized = difficulty?.toLowerCase();
-    if (['easy', 'medium', 'hard'].includes(normalized)) {
-      return normalized;
-    }
-    return 'medium'; // default
-  }
-
-  /**
-   * Create problem
-   */
-  async create(
-    createDto: CreateProblemReqDto,
-    user: { id: string },
-  ): Promise<ProblemDocument> {
-    const problem = new this.problemModel({
-      ...createDto,
-      createdBy: user.id,
-    });
-
-    return problem.save();
+    return names.join(', ');
   }
 }

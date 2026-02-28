@@ -1,11 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ProblemOrchestratorService } from './services/problem-orchestrator.service';
-import { ProblemGeneratorService } from './services/problem-generator.service';
-import { ProblemCriticService } from './services/problem-critic.service';
 import {
   ProgrammingProblem,
   GenerationConfig,
-  RevisionInput,
 } from './interfaces/ai-generation.interface';
 
 /**
