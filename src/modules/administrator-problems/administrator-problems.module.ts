@@ -8,6 +8,7 @@ import { TagsModule } from '@/modules/tags/tags.module';
 import { TestCasesModule } from '@/modules/test-cases/test-cases.module';
 import { AdministratorContestsModule } from '@/modules/administrator-contests/administrator-contests.module';
 import { UsersModule } from '@/modules/users/users.module';
+import { AIModule } from '@/modules/ai/ai.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { UsersModule } from '@/modules/users/users.module';
     TestCasesModule,
     forwardRef(() => AdministratorContestsModule),
     forwardRef(() => UsersModule),
+    AIModule,
   ],
   controllers: [AdministratorProblemsController],
   providers: [AdministratorProblemsService],

@@ -545,7 +545,22 @@ export class ProblemsService {
       tags: [],
       status: StatusProblemEnum.DRAFT,
       multipleFiles: { status: false },
-      aiMetadata: { isAIGenerated: true, initialPrompt: input.requirements },
+      aiMetadata: {
+        isAIGenerated: true,
+        initialPrompt: input.requirements,
+        conversationHistory: [
+          {
+            role: 'user',
+            content: input.requirements,
+            timestamp: new Date(),
+          },
+          {
+            role: 'assistant',
+            content: JSON.stringify(generatedProblem),
+            timestamp: new Date(),
+          },
+        ],
+      },
     };
 
     const created = await this.administratorProblemsService.create(

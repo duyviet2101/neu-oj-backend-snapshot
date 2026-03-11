@@ -54,6 +54,21 @@ export class SharedWithDto {
   role: RoleShareProblemEnum;
 }
 
+export class AIGenerationHistoryResDto {
+  @Expose() role: 'user' | 'assistant';
+  @Expose() content: string;
+  @Expose() timestamp: Date;
+}
+
+export class AIMetadataResDto {
+  @Expose() isAIGenerated: boolean;
+  @Expose() initialPrompt?: string;
+
+  @Expose()
+  @Type(() => AIGenerationHistoryResDto)
+  conversationHistory?: AIGenerationHistoryResDto[];
+}
+
 @Exclude()
 export class ProblemResDto {
   @Expose()
@@ -138,4 +153,9 @@ export class ProblemResDto {
   @Expose()
   @IsEnum(StatusSubmissionEnum)
   latestSubmission?: StatusSubmissionEnum;
+
+  @Expose()
+  @Type(() => AIMetadataResDto)
+  @ValidateNested()
+  aiMetadata?: AIMetadataResDto;
 }

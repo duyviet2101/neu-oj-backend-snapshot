@@ -39,6 +39,7 @@ import { CreateProblemReqDto } from '@/modules/problems/dto/create-problem.req.d
 import { LANGUAGE_MAP } from '@/constants/language.constant';
 import { AdministratorContestsService } from '@/modules/administrator-contests/administrator-contests.service';
 import { UsersService } from '@/modules/users/users.service';
+import { AIService } from '@/modules/ai/ai.service';
 
 @Injectable()
 export class AdministratorProblemsService {
@@ -48,6 +49,7 @@ export class AdministratorProblemsService {
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
     @InjectModel(Problem.name) private problemModel: Model<Problem>,
     private readonly testCasesService: TestCasesService,
+    private aiService: AIService,
     @Inject(forwardRef(() => AdministratorContestsService))
     private readonly contestsService: AdministratorContestsService,
     @Inject(forwardRef(() => UsersService))
@@ -448,6 +450,71 @@ export class AdministratorProblemsService {
       problemId,
       file,
       creatorId,
+    );
+  }
+
+  async aiRefineProblem(
+    slug: string,
+    prompt: string,
+    userId: string,
+  ): Promise<ProblemResDto> {
+    const id = convertSlugToId(slug);
+    await this.checkAuthorizedUser(id, userId, RoleShareProblemEnum.EDIT);
+
+    // 1. Lấy problem hiện tại
+    const problem = await this.problemModel.findById(id);
+    if (!problem) {
+      throw new ValidationException(ErrorCode.PROBLEM_NOT_FOUND);
+    }
+
+    // 2. Build context từ problem hiện tại + history
+    const currentProblemContext = JSON.stringify({
+      name: problem.name,
+      problemStatement: problem.problemStatement,
+      inputFormat: problem.inputFormat,
+      outputFormat: problem.outputFormat,
+      constraints: problem.constraints,
+      note: problem.note,
+      difficulty: problem.difficulty,
+    });
+
+    const history = problem.aiMetadata?.conversationHistory ?? [];
+
+    // 3. Gọi AI — dùng lại reviseFromFeedback có sẵn
+    const refined = await this.aiService.refineProblem({
+      currentProblem: currentProblemContext,
+      conversationHistory: history,
+      prompt,
+    });
+
+    // 4. Update problem + append history
+    const updated = await this.problemModel.findOneAndUpdate(
+      { _id: id },
+      {
+        name: refined.name,
+        problemStatement: refined.problemStatement,
+        inputFormat: refined.inputFormat,
+        outputFormat: refined.outputFormat,
+        constraints: refined.constraints,
+        note: refined.note || '',
+        updatedBy: userId,
+        'aiMetadata.conversationHistory': [
+          ...history,
+          { role: 'user', content: prompt, timestamp: new Date() },
+          {
+            role: 'assistant',
+            content: JSON.stringify(refined),
+            timestamp: new Date(),
+          },
+        ],
+      },
+      { new: true },
+    );
+
+    return plainToInstance(
+      ProblemResDto,
+      updated.toJSON({ flattenObjectIds: true }),
+      { enableCircularCheck: true },
     );
   }
 }

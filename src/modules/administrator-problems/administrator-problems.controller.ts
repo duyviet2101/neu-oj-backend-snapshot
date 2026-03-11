@@ -27,6 +27,7 @@ import { ListTestCasesReqDto } from '@/modules/test-cases/dto/list-test-cases.re
 import { TestCaseResDto } from '@/modules/test-cases/dto/test-case.res.dto';
 import { UpdateTestCaseReqDto } from '@/modules/test-cases/dto/update-test-case.req.dto';
 import { AdministratorProblemsService } from '@/modules/administrator-problems/administrator-problems.service';
+import { AiRefineProblemReqDto } from '../problems/dto/ai-refine-problem.req.dto';
 
 @Controller('administrator-problems')
 export class AdministratorProblemsController {
@@ -171,6 +172,19 @@ export class AdministratorProblemsController {
     return this.administratorProblemsService.createTestCasesFromZip(
       convertSlugToId(slug),
       file,
+      userToken.id,
+    );
+  }
+
+  @Patch(':slug/ai-refine')
+  async aiRefineProblem(
+    @Param('slug') slug: string,
+    @Body() dto: AiRefineProblemReqDto,
+    @CurrentUser() userToken: JwtPayloadType,
+  ): Promise<ProblemResDto> {
+    return this.administratorProblemsService.aiRefineProblem(
+      slug,
+      dto.prompt,
       userToken.id,
     );
   }
