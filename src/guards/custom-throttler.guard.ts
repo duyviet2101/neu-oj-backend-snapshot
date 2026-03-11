@@ -77,14 +77,14 @@ export class CustomThrottlerGuard extends ThrottlerGuard {
 
     const userId = this.getUserIdFromRequest(request);
 
-    let adjustedLimit = limit;
+    // Nếu user đã đăng nhập, bỏ qua rate limit
     if (userId) {
-      adjustedLimit = limit * 3;
+      return true;
     }
 
     return super.handleRequest({
       context,
-      limit: adjustedLimit,
+      limit,
       ttl,
       throttler,
       blockDuration,
