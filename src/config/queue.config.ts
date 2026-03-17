@@ -19,6 +19,10 @@ export type QueueConfigType = {
 
   // HTTP timeouts
   httpTimeoutMs: number;
+
+  // Status update polling
+  statusUpdateDelayMs: number;
+  statusUpdateMaxAttempts: number;
 };
 
 export class QueueConfig {
@@ -70,6 +74,20 @@ export class QueueConfig {
   @Max(600000)
   @IsOptional()
   HTTP_TIMEOUT_MS: number = 600000; // 10 minutes
+
+  @Transform(({ value }) => parseInt(value))
+  @IsInt()
+  @Min(1000)
+  @Max(30000)
+  @IsOptional()
+  STATUS_UPDATE_DELAY_MS: number = 3000; // 3 seconds between polls
+
+  @Transform(({ value }) => parseInt(value))
+  @IsInt()
+  @Min(10)
+  @Max(200)
+  @IsOptional()
+  STATUS_UPDATE_MAX_ATTEMPTS: number = 60; // Max 60 attempts (~3 minutes with 3s delay)
 }
 
 export default registerAs<QueueConfigType>('queue', (): QueueConfigType => {
@@ -83,5 +101,9 @@ export default registerAs<QueueConfigType>('queue', (): QueueConfigType => {
     removeOnFailCount: parseInt(process.env.REMOVE_ON_FAIL_COUNT || '5'),
     jobTimeoutMs: parseInt(process.env.JOB_TIMEOUT_MS || '300000'),
     httpTimeoutMs: parseInt(process.env.HTTP_TIMEOUT_MS || '600000'),
+    statusUpdateDelayMs: parseInt(process.env.STATUS_UPDATE_DELAY_MS || '3000'),
+    statusUpdateMaxAttempts: parseInt(
+      process.env.STATUS_UPDATE_MAX_ATTEMPTS || '60',
+    ),
   };
 });

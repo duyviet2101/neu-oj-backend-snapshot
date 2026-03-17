@@ -35,7 +35,7 @@ export class SubmissionsController {
   @Throttle({
     default: {
       limit: 10,
-      ttl: 60000,
+      ttl: 20000,
     },
   })
   async runCode(
